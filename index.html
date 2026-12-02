@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IoT Tracker Experiments Hub</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-dim: #dbeafe;
+      --blue-text: #1d4ed8;
+      --green-dim: #dcfce7;
+      --green-text: #15803d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .header p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .exp-card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .exp-card:active { transform: scale(0.99); border-color: var(--blue); }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .exp-title { font-size: 15.5px; font-weight: 800; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--green-dim);
+      color: var(--green-text);
+      white-space: nowrap;
+    }
+    .desc { margin: 6px 0 10px; font-size: 12.5px; color: var(--muted); }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .go { font-size: 12.5px; font-weight: 700; color: var(--blue-text); }
+    .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>IoT Tracker Experiments</h1>
+      <p>피트니스 IoT 트래커 ML 학습 데이터 수집 및 현장 실증 실험 포털 (Web Bluetooth · Android Chrome)</p>
+    </div>
+
+    <div id="expList" class="list"></div>
+
+    <div class="foot">PNK* 접두사 BLE 기기 지원 · HTTPS 환경 전용</div>
+  </div>
+
+  <script>
+    // 새 실험 페이지 추가 시 아래 배열에 항목만 추가하면 자동으로 목록과 해시 라우트가 연결됩니다.
+    const EXPERIMENTS = [
+      {
+        slug: "leg-extension",
+        path: "./leg-extension/",
+        title: "레그 익스텐션 (Leg Extension)",
+        status: "Active",
+        blePrefix: "PNK_LEG_EXT_*",
+        desc: "907호 레그 익스텐션 10kg·15kg Raw TOF(40Hz, 8B Binary) 실측 및 ML 학습용 CSV 수집 (1세트 = 10회 기준)"
+      }
+    ];
+
+    function handleHashRoute() {
+      const hash = (window.location.hash || "").replace(/^#\/?/, "").trim();
+      if (!hash) return;
+      const target = EXPERIMENTS.find((e) => e.slug === hash);
+      if (target) {
+        window.location.replace(target.path);
+      }
+    }
+    window.addEventListener("hashchange", handleHashRoute);
+    handleHashRoute();
+
+    const listEl = document.getElementById("expList");
+    EXPERIMENTS.forEach((exp) => {
+      const a = document.createElement("a");
+      a.className = "exp-card";
+      a.href = exp.path;
+      a.innerHTML = `
+        <div class="top">
+          <div class="exp-title">${exp.title}</div>
+          <span class="badge">${exp.status}</span>
+        </div>
+        <div class="desc">${exp.desc}</div>
+        <div class="meta">
+          <span class="tag">${exp.blePrefix}</span>
+          <span class="go">실험 열기 →</span>
+        </div>
+      `;
+      listEl.appendChild(a);
+    });
+  </script>
+</body>
+</html>

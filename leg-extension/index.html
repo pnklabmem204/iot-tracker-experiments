@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PNK Leg Extension ML Logger</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --subcard: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #16a34a;
+      --accent-dim: #dcfce7;
+      --accent-text: #15803d;
+      --danger: #dc2626;
+      --danger-dim: #fee2e2;
+      --blue: #2563eb;
+      --blue-dim: #dbeafe;
+      --blue-text: #1d4ed8;
+      --btn-bg: #f1f5f9;
+      --wave-bg: #f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg: #09090b;
+      --card: #18181b;
+      --subcard: #111113;
+      --border: #27272a;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #22c55e;
+      --accent-dim: rgba(34, 197, 94, 0.16);
+      --accent-text: #86efac;
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.16);
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.18);
+      --blue-text: #93c5fd;
+      --btn-bg: #27272a;
+      --wave-bg: #111113;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+    .wrap {
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+    .card.grow {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--btn-bg); color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--accent-dim); color: var(--accent-text); }
+    .badge.err { background: var(--danger-dim); color: var(--danger); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.success { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { background: var(--danger-dim); border-color: var(--danger); color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .icon-btn { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+
+    .dev-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .tof-val {
+      font-size: 34px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .tof-unit { font-size: 13px; color: var(--muted); font-weight: 700; margin-left: 2px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric {
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+    }
+    .metric .k { color: var(--muted); font-size: 10px; }
+    .metric .v { font-weight: 700; font-size: 11.5px; }
+
+    canvas {
+      width: 100%;
+      flex: 1;
+      min-height: 44px;
+      display: block;
+      background: var(--wave-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 6px;
+    }
+
+    .sec-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .chip {
+      padding: 8px 4px;
+      font-size: 12px;
+      text-align: center;
+      background: var(--subcard);
+    }
+    .chip.active {
+      background: var(--blue-dim);
+      border-color: var(--blue);
+      color: var(--blue-text);
+    }
+    .chip.active-green {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .actions { display: grid; grid-template-columns: 1.5fr 0.9fr 0.7fr; gap: 6px; }
+    .foot { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 1. Header & PNK Device Connection -->
+  <div class="card">
+    <div class="row">
+      <div class="row" style="gap:6px;">
+        <a href="../" style="text-decoration:none;color:var(--muted);font-weight:800;font-size:15px;padding:2px 4px;" title="실험 목록">←</a>
+        <div>
+          <div class="title">PNK 레그 익스텐션 ML 로거</div>
+          <div class="subtitle">01_fitness-iot-tracker 학습용 · <strong>1세트 = 10회 기준</strong></div>
+        </div>
+      </div>
+      <div class="row" style="gap:4px;">
+        <button id="btnTheme" class="icon-btn" title="라이트/다크 전환">🌙</button>
+        <span id="connBadge" class="badge"><span class="dot"></span><span id="connText">미연결</span></span>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:6px;">
+      <button id="btnConnect" class="primary" style="flex:1;">PNK 기기 검색 및 연결</button>
+      <button id="btnDisconnect" style="display:none;flex:1;">연결 해제</button>
+      <button id="btnRecord" class="success" disabled style="min-width:96px;">● 기록 시작</button>
+    </div>
+
+    <div class="dev-pill">
+      <span id="devNameLabel">기기: 미선택 (PNK* 접두사 검색)</span>
+      <span id="devIdLabel">ID: ----</span>
+    </div>
+  </div>
+
+  <!-- 2. Live Telemetry & Waveform (flex-grow to fit S22 100dvh) -->
+  <div class="card grow">
+    <div class="hero">
+      <div>
+        <div class="sec-label" style="margin-bottom:2px;">실시간 TOF 거리</div>
+        <div><span id="valTof" class="tof-val">---</span><span class="tof-unit">mm</span></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="k">수신 속도</div><div id="valHz" class="v">0.0 Hz</div></div>
+        <div class="metric"><div class="k">전송량</div><div id="valBps" class="v">0 B/s</div></div>
+        <div class="metric"><div class="k">지연 (dt)</div><div id="valDt" class="v">- ms</div></div>
+        <div class="metric"><div class="k">저장/유실</div><div id="valCount" class="v">0 / 0</div></div>
+      </div>
+    </div>
+    <canvas id="waveCanvas" width="460" height="80"></canvas>
+  </div>
+
+  <!-- 3. Experiment Labels & 10-Rep Set Counter -->
+  <div class="card">
+    <div class="sec-label"><span>무게 선택 (kg)</span><span>목표: 10회 / 세트</span></div>
+    <div class="btn-grid" id="weightGroup">
+      <button class="chip active" data-val="0">0 kg</button>
+      <button class="chip" data-val="10">10 kg</button>
+      <button class="chip" data-val="15">15 kg</button>
+      <button class="chip" data-val="20">20 kg</button>
+    </div>
+
+    <div class="sec-label" style="margin-top:7px;"><span>동작 상태</span><span>8B Binary · 40Hz</span></div>
+    <div class="btn-grid" id="condGroup">
+      <button class="chip active-green" data-val="idle">정지</button>
+      <button class="chip" data-val="normal">보통</button>
+      <button class="chip" data-val="fast">빠름</button>
+      <button class="chip" data-val="half">하프</button>
+    </div>
+
+    <div class="row" style="margin-top:7px;">
+      <div class="row" style="gap:5px;">
+        <span style="font-size:11.5px;color:var(--muted);font-weight:700;">세트 (10회):</span>
+        <button id="btnSetMinus" style="padding:5px 10px;">-</button>
+        <span id="valSet" style="font-weight:800;min-width:22px;text-align:center;">1</span>
+        <button id="btnSetPlus" style="padding:5px 10px;">+</button>
+      </div>
+      <button id="btnMark" style="padding:6px 10px;font-size:11.5px;">📌 마킹 (<span id="valMarks">0</span>)</button>
+    </div>
+  </div>
+
+  <!-- 4. Export & Status -->
+  <div class="card">
+    <div class="actions">
+      <button id="btnExport" class="primary">💾 CSV 저장 (<span id="valExportCount">0</span>)</button>
+      <button id="btnRestore" style="display:none;">복구</button>
+      <button id="btnClear" class="danger">초기화</button>
+    </div>
+    <div id="statusMsg" class="foot">PNK 접두사 기기를 선택해 연결 후 기록을 시작하세요.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
+  const DATA_CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
+  const BACKUP_KEY = "pnk_leg_ext_backup_v2";
+  const THEME_KEY = "pnk_leg_ext_theme";
+  const TARGET_REPS_PER_SET = 10;
+
+  let bleDevice = null;
+  let dataChar = null;
+  let wakeLock = null;
+  let isRecording = false;
+
+  let currentWeight = "0";
+  let currentCond = "idle";
+  let currentSet = 1;
+  let markCount = 0;
+
+  let records = [];
+  const waveBuf = new Uint16Array(160);
+  let waveIdx = 0;
+  let waveFilled = 0;
+
+  let latestTof = null;
+  let lastSeq = null;
+  let lossCount = 0;
+  let lastRecvPerf = 0;
+  let lastDt = 0;
+  let pktInWindow = 0;
+  let windowStartPerf = performance.now();
+  let currentHz = 0;
+  let currentBps = 0;
+  let dirtyUI = false;
+
+  const $ = (id) => document.getElementById(id);
+  const htmlEl = document.documentElement;
+  const btnTheme = $("btnTheme");
+  const connBadge = $("connBadge");
+  const connText = $("connText");
+  const btnConnect = $("btnConnect");
+  const btnDisconnect = $("btnDisconnect");
+  const btnRecord = $("btnRecord");
+  const devNameLabel = $("devNameLabel");
+  const devIdLabel = $("devIdLabel");
+  const valTof = $("valTof");
+  const valHz = $("valHz");
+  const valBps = $("valBps");
+  const valDt = $("valDt");
+  const valCount = $("valCount");
+  const valSet = $("valSet");
+  const valMarks = $("valMarks");
+  const valExportCount = $("valExportCount");
+  const statusMsg = $("statusMsg");
+  const btnRestore = $("btnRestore");
+  const canvas = $("waveCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  // Theme init (Light mode default)
+  function applyTheme(t) {
+    htmlEl.setAttribute("data-theme", t);
+    btnTheme.textContent = t === "dark" ? "☀️" : "🌙";
+    try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
+    dirtyUI = true;
+  }
+  applyTheme(localStorage.getItem(THEME_KEY) || "light");
+  btnTheme.addEventListener("click", () => {
+    applyTheme(htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // Restore check
+  try {
+    const saved = localStorage.getItem(BACKUP_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        btnRestore.style.display = "block";
+        btnRestore.textContent = `복구 (${parsed.length})`;
+      }
+    }
+  } catch (_) {}
+
+  function setConnState(state, text) {
+    connBadge.className = "badge" + (state === "ok" ? " ok" : state === "err" ? " err" : "");
+    connText.textContent = text;
+    const connected = state === "ok";
+    btnConnect.style.display = connected ? "none" : "block";
+    btnDisconnect.style.display = connected ? "block" : "none";
+    btnRecord.disabled = !connected;
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    } catch (_) {}
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+
+  function onNotify(event) {
+    const dv = event.target.value;
+    if (dv.byteLength < 8) return;
+
+    const nowPerf = performance.now();
+    const seq = dv.getUint16(0, true);
+    const dms = dv.getUint32(2, true);
+    const mm = dv.getUint16(6, true);
+
+    if (lastSeq !== null) {
+      const expected = (lastSeq + 1) & 0xFFFF;
+      if (seq !== expected) lossCount += (seq - expected) & 0xFFFF;
+    }
+    lastSeq = seq;
+
+    if (lastRecvPerf > 0) lastDt = nowPerf - lastRecvPerf;
+    lastRecvPerf = nowPerf;
+    pktInWindow++;
+
+    const elapsed = nowPerf - windowStartPerf;
+    if (elapsed >= 500) {
+      currentHz = (pktInWindow * 1000) / elapsed;
+      currentBps = currentHz * dv.byteLength;
+      pktInWindow = 0;
+      windowStartPerf = nowPerf;
+    }
+
+    latestTof = mm;
+    waveBuf[waveIdx] = mm >= 2000 ? 0 : mm;
+    waveIdx = (waveIdx + 1) % waveBuf.length;
+    if (waveFilled < waveBuf.length) waveFilled++;
+
+    if (isRecording) {
+      records.push({
+        ts: Date.now(),
+        seq,
+        dms,
+        mm,
+        w: currentWeight,
+        c: currentCond,
+        set: currentSet,
+        mark: 0
+      });
+    }
+    dirtyUI = true;
+  }
+
+  function renderLoop() {
+    if (dirtyUI) {
+      dirtyUI = false;
+      valTof.textContent = latestTof === null ? "---" : (latestTof >= 2000 ? "ERR" : latestTof);
+      valTof.style.color = (latestTof !== null && latestTof >= 2000) ? "var(--danger)" : "var(--text)";
+      valHz.textContent = currentHz.toFixed(1) + " Hz";
+      valBps.textContent = Math.round(currentBps) + " B/s";
+      valDt.textContent = lastDt > 0 ? lastDt.toFixed(1) + " ms" : "- ms";
+      valCount.textContent = `${records.length} / ${lossCount}`;
+      valExportCount.textContent = records.length;
+      drawWave();
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  requestAnimationFrame(renderLoop);
+
+  function drawWave() {
+    const isDark = htmlEl.getAttribute("data-theme") === "dark";
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = isDark ? "#111113" : "#f8fafc";
+    ctx.fillRect(0, 0, w, h);
+
+    if (waveFilled < 2) return;
+
+    let minV = 65535, maxV = 0;
+    for (let i = 0; i < waveFilled; i++) {
+      const v = waveBuf[(waveIdx - waveFilled + i + waveBuf.length) % waveBuf.length];
+      if (v > 0) { if (v < minV) minV = v; if (v > maxV) maxV = v; }
+    }
+    if (minV >= maxV) { minV = Math.max(0, minV - 20); maxV = minV + 40; }
+    const pad = Math.max(10, (maxV - minV) * 0.1);
+    minV = Math.max(0, minV - pad);
+    maxV = maxV + pad;
+
+    ctx.strokeStyle = isRecording ? "#16a34a" : "#2563eb";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < waveFilled; i++) {
+      const v = waveBuf[(waveIdx - waveFilled + i + waveBuf.length) % waveBuf.length];
+      const x = (i / (waveBuf.length - 1)) * w;
+      const y = v === 0 ? h - 2 : h - ((v - minV) / (maxV - minV)) * (h - 10) - 5;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = isDark ? "#a1a1aa" : "#64748b";
+    ctx.font = "11px monospace";
+    ctx.fillText(`min:${Math.round(minV)} max:${Math.round(maxV)} mm`, 6, 13);
+  }
+
+  setInterval(() => {
+    if (isRecording && records.length > 0) {
+      try { localStorage.setItem(BACKUP_KEY, JSON.stringify(records)); } catch (_) {}
+    }
+  }, 2000);
+
+  btnConnect.addEventListener("click", async () => {
+    if (!navigator.bluetooth) {
+      statusMsg.textContent = "❌ Web Bluetooth 미지원 (Android Chrome + HTTPS 필요)";
+      setConnState("err", "미지원");
+      return;
+    }
+    try {
+      setConnState("", "검색 중...");
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: "PNK" }],
+        optionalServices: [SERVICE_UUID]
+      });
+      bleDevice.addEventListener("gattserverdisconnected", () => {
+        setConnState("err", "연결 끊김");
+        isRecording = false;
+        btnRecord.textContent = "● 기록 시작";
+        btnRecord.className = "success";
+        releaseWakeLock();
+      });
+
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      dataChar = await service.getCharacteristic(DATA_CHAR_UUID);
+      await dataChar.startNotifications();
+      dataChar.addEventListener("characteristicvaluechanged", onNotify);
+
+      lastSeq = null;
+      lossCount = 0;
+      const shortId = (bleDevice.id || "----").slice(0, 8);
+      devNameLabel.textContent = `기기: ${bleDevice.name || "PNK_DEVICE"}`;
+      devIdLabel.textContent = `ID: ${shortId}`;
+      setConnState("ok", "연결됨");
+      statusMsg.textContent = `✅ ${bleDevice.name} 연결됨. 무게 선택 후 [기록 시작]을 누르세요.`;
+    } catch (err) {
+      setConnState("err", "연결 실패");
+      statusMsg.textContent = "연결 오류: " + err.message;
+    }
+  });
+
+  btnDisconnect.addEventListener("click", () => {
+    if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+    setConnState("", "미연결");
+  });
+
+  btnRecord.addEventListener("click", async () => {
+    isRecording = !isRecording;
+    if (isRecording) {
+      await requestWakeLock();
+      btnRecord.textContent = "■ 기록 중지";
+      btnRecord.className = "danger";
+      statusMsg.textContent = "● 기록 중 (1세트 = 10회 기준, 화면 꺼짐 방지 ON)";
+    } else {
+      releaseWakeLock();
+      btnRecord.textContent = "● 기록 시작";
+      btnRecord.className = "success";
+      try { localStorage.setItem(BACKUP_KEY, JSON.stringify(records)); } catch (_) {}
+      statusMsg.textContent = `⏸ 일시정지 (${records.length}샘플 저장됨)`;
+    }
+    dirtyUI = true;
+  });
+
+  document.querySelectorAll("#weightGroup .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#weightGroup .chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentWeight = btn.dataset.val;
+    });
+  });
+
+  document.querySelectorAll("#condGroup .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#condGroup .chip").forEach((b) => b.classList.remove("active-green"));
+      btn.classList.add("active-green");
+      currentCond = btn.dataset.val;
+    });
+  });
+
+  $("btnSetMinus").addEventListener("click", () => {
+    if (currentSet > 1) { currentSet--; valSet.textContent = currentSet; }
+  });
+  $("btnSetPlus").addEventListener("click", () => {
+    currentSet++; valSet.textContent = currentSet;
+  });
+
+  $("btnMark").addEventListener("click", () => {
+    markCount++;
+    valMarks.textContent = markCount;
+    records.push({
+      ts: Date.now(),
+      seq: lastSeq ?? -1,
+      dms: -1,
+      mm: latestTof ?? -1,
+      w: currentWeight,
+      c: currentCond,
+      set: currentSet,
+      mark: markCount
+    });
+    dirtyUI = true;
+  });
+
+  $("btnExport").addEventListener("click", () => {
+    if (records.length === 0) {
+      statusMsg.textContent = "저장할 데이터가 없습니다.";
+      return;
+    }
+    const devName = bleDevice ? (bleDevice.name || "PNK") : "UNKNOWN";
+    const devId = bleDevice ? (bleDevice.id || "----").slice(0, 8) : "----";
+    const lines = ["timestamp_ms,iso_time,device_name,device_id,seq,device_ms,tof_mm,weight_kg,condition,set_num,target_reps_per_set,mark"];
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      lines.push(`${r.ts},${new Date(r.ts).toISOString()},${devName},${devId},${r.seq},${r.dms},${r.mm},${r.w},${r.c},${r.set},${TARGET_REPS_PER_SET},${r.mark}`);
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const now = new Date();
+    const fname = `pnk_leg_ext_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}_${String(now.getHours()).padStart(2,"0")}${String(now.getMinutes()).padStart(2,"0")}${String(now.getSeconds()).padStart(2,"0")}.csv`;
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    statusMsg.textContent = `✅ ${fname} 저장 완료 (${records.length}행)`;
+  });
+
+  btnRestore.addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(BACKUP_KEY) || "[]");
+      if (parsed.length > 0) {
+        records = parsed;
+        btnRestore.style.display = "none";
+        dirtyUI = true;
+        statusMsg.textContent = `✅ 백업 ${records.length}행 복구 완료`;
+      }
+    } catch (_) {}
+  });
+
+  $("btnClear").addEventListener("click", () => {
+    if (records.length > 0 && !confirm(`수집된 ${records.length}개 데이터를 초기화할까요?`)) return;
+    records = [];
+    markCount = 0;
+    lossCount = 0;
+    valMarks.textContent = "0";
+    localStorage.removeItem(BACKUP_KEY);
+    btnRestore.style.display = "none";
+    dirtyUI = true;
+    statusMsg.textContent = "초기화되었습니다.";
+  });
+})();
+</script>
+</body>
+</html>
