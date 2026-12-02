@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PNK Leg Extension ML Logger</title>
+  <title>PNK Weight Tracker ML Logger</title>
   <style>
     :root {
       --bg: #f4f5f7;
@@ -51,22 +51,22 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
-      line-height: 1.25;
+      line-height: 1.2;
     }
     .wrap {
       height: 100dvh;
       max-width: 520px;
       margin: 0 auto;
-      padding: 8px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 7px 9px;
       flex-shrink: 0;
     }
     .card.grow {
@@ -76,11 +76,11 @@
       flex-direction: column;
     }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
-    .subtitle { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .title { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { font-size: 10px; color: var(--muted); margin-top: 1px; }
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
       background: var(--btn-bg); color: var(--muted);
       white-space: nowrap;
     }
@@ -93,8 +93,8 @@
       background: var(--btn-bg);
       color: var(--text);
       border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12.5px;
+      padding: 7px 9px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
@@ -104,11 +104,11 @@
     button.success { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.danger { background: var(--danger-dim); border-color: var(--danger); color: var(--danger); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .icon-btn { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+    .icon-btn { padding: 3px 7px; font-size: 11.5px; border-radius: 6px; }
 
     .dev-pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--muted);
       background: var(--subcard);
       border: 1px solid var(--border);
@@ -122,18 +122,18 @@
 
     .hero {
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
+      grid-template-columns: 0.95fr 1.2fr;
       gap: 8px;
       align-items: center;
     }
     .tof-val {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.03em;
       line-height: 1;
     }
-    .tof-unit { font-size: 13px; color: var(--muted); font-weight: 700; margin-left: 2px; }
+    .tof-unit { font-size: 12px; color: var(--muted); font-weight: 700; margin-left: 2px; }
     .metrics {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -144,35 +144,36 @@
       background: var(--subcard);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 6px;
+      padding: 3px 6px;
     }
-    .metric .k { color: var(--muted); font-size: 10px; }
-    .metric .v { font-weight: 700; font-size: 11.5px; }
+    .metric .k { color: var(--muted); font-size: 9.5px; }
+    .metric .v { font-weight: 700; font-size: 11px; }
 
     canvas {
       width: 100%;
       flex: 1;
-      min-height: 44px;
+      min-height: 38px;
       display: block;
       background: var(--wave-bg);
       border: 1px solid var(--border);
       border-radius: 6px;
-      margin-top: 6px;
+      margin-top: 5px;
     }
 
     .sec-label {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .btn-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
     .chip {
-      padding: 8px 4px;
-      font-size: 12px;
+      padding: 7px 4px;
+      font-size: 11.5px;
       text-align: center;
       background: var(--subcard);
     }
@@ -187,7 +188,7 @@
       color: var(--accent-text);
     }
     .actions { display: grid; grid-template-columns: 1.5fr 0.9fr 0.7fr; gap: 6px; }
-    .foot { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .foot { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -195,11 +196,11 @@
   <!-- 1. Header & PNK Device Connection -->
   <div class="card">
     <div class="row">
-      <div class="row" style="gap:6px;">
+      <div class="row" style="gap:5px;">
         <a href="../" style="text-decoration:none;color:var(--muted);font-weight:800;font-size:15px;padding:2px 4px;" title="실험 목록">←</a>
         <div>
-          <div class="title">PNK 레그 익스텐션 ML 로거</div>
-          <div class="subtitle">01_fitness-iot-tracker 학습용 · <strong>1세트 = 10회 기준</strong></div>
+          <div class="title">PNK 웨이트 트래커 ML 로거</div>
+          <div class="subtitle">01_fitness-iot-tracker · <strong>1세트 = 10회 기준</strong></div>
         </div>
       </div>
       <div class="row" style="gap:4px;">
@@ -208,10 +209,10 @@
       </div>
     </div>
 
-    <div class="row" style="margin-top:6px;">
+    <div class="row" style="margin-top:5px;">
       <button id="btnConnect" class="primary" style="flex:1;">PNK 기기 검색 및 연결</button>
       <button id="btnDisconnect" style="display:none;flex:1;">연결 해제</button>
-      <button id="btnRecord" class="success" disabled style="min-width:96px;">● 기록 시작</button>
+      <button id="btnRecord" class="success" disabled style="min-width:92px;">● 기록 시작</button>
     </div>
 
     <div class="dev-pill">
@@ -220,7 +221,7 @@
     </div>
   </div>
 
-  <!-- 2. Live Telemetry & Waveform (flex-grow to fit S22 100dvh) -->
+  <!-- 2. Live Telemetry & Waveform -->
   <div class="card grow">
     <div class="hero">
       <div>
@@ -234,12 +235,19 @@
         <div class="metric"><div class="k">저장/유실</div><div id="valCount" class="v">0 / 0</div></div>
       </div>
     </div>
-    <canvas id="waveCanvas" width="460" height="80"></canvas>
+    <canvas id="waveCanvas" width="460" height="72"></canvas>
   </div>
 
-  <!-- 3. Experiment Labels & 10-Rep Set Counter -->
+  <!-- 3. Machine + Weight + Condition + Set -->
   <div class="card">
-    <div class="sec-label"><span>무게 선택 (kg)</span><span>목표: 10회 / 세트</span></div>
+    <div class="sec-label"><span>대상 기구 (자동감지/수동선택)</span><span>CSV 파일명·메타 기록</span></div>
+    <div class="btn-grid cols-3" id="machineGroup">
+      <button class="chip active" data-val="leg_extension">레그 익스텐션</button>
+      <button class="chip" data-val="double_deck">더블덱 멀티</button>
+      <button class="chip" data-val="other_weight">기타 기구</button>
+    </div>
+
+    <div class="sec-label" style="margin-top:6px;"><span>무게 (kg)</span><span>목표: 10회 / 세트</span></div>
     <div class="btn-grid" id="weightGroup">
       <button class="chip active" data-val="0">0 kg</button>
       <button class="chip" data-val="10">10 kg</button>
@@ -247,7 +255,7 @@
       <button class="chip" data-val="20">20 kg</button>
     </div>
 
-    <div class="sec-label" style="margin-top:7px;"><span>동작 상태</span><span>8B Binary · 40Hz</span></div>
+    <div class="sec-label" style="margin-top:6px;"><span>동작 상태</span><span>8B Binary · 40Hz</span></div>
     <div class="btn-grid" id="condGroup">
       <button class="chip active-green" data-val="idle">정지</button>
       <button class="chip" data-val="normal">보통</button>
@@ -255,14 +263,14 @@
       <button class="chip" data-val="half">하프</button>
     </div>
 
-    <div class="row" style="margin-top:7px;">
+    <div class="row" style="margin-top:6px;">
       <div class="row" style="gap:5px;">
-        <span style="font-size:11.5px;color:var(--muted);font-weight:700;">세트 (10회):</span>
-        <button id="btnSetMinus" style="padding:5px 10px;">-</button>
-        <span id="valSet" style="font-weight:800;min-width:22px;text-align:center;">1</span>
-        <button id="btnSetPlus" style="padding:5px 10px;">+</button>
+        <span style="font-size:11px;color:var(--muted);font-weight:700;">세트 (10회):</span>
+        <button id="btnSetMinus" style="padding:4px 10px;">-</button>
+        <span id="valSet" style="font-weight:800;min-width:20px;text-align:center;">1</span>
+        <button id="btnSetPlus" style="padding:4px 10px;">+</button>
       </div>
-      <button id="btnMark" style="padding:6px 10px;font-size:11.5px;">📌 마킹 (<span id="valMarks">0</span>)</button>
+      <button id="btnMark" style="padding:5px 10px;font-size:11px;">📌 마킹 (<span id="valMarks">0</span>)</button>
     </div>
   </div>
 
@@ -273,7 +281,7 @@
       <button id="btnRestore" style="display:none;">복구</button>
       <button id="btnClear" class="danger">초기화</button>
     </div>
-    <div id="statusMsg" class="foot">PNK 접두사 기기를 선택해 연결 후 기록을 시작하세요.</div>
+    <div id="statusMsg" class="foot">PNK* 기기를 연결하면 기구 종류가 자동 선택됩니다.</div>
   </div>
 </div>
 
@@ -281,7 +289,7 @@
 (() => {
   const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
   const DATA_CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
-  const BACKUP_KEY = "pnk_leg_ext_backup_v2";
+  const BACKUP_KEY = "pnk_weight_tracker_backup_v3";
   const THEME_KEY = "pnk_leg_ext_theme";
   const TARGET_REPS_PER_SET = 10;
 
@@ -290,6 +298,7 @@
   let wakeLock = null;
   let isRecording = false;
 
+  let currentMachine = "leg_extension";
   let currentWeight = "0";
   let currentCond = "idle";
   let currentSet = 1;
@@ -333,6 +342,13 @@
   const btnRestore = $("btnRestore");
   const canvas = $("waveCanvas");
   const ctx = canvas.getContext("2d", { alpha: false });
+
+  function selectMachine(val) {
+    currentMachine = val;
+    document.querySelectorAll("#machineGroup .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.val === val);
+    });
+  }
 
   // Theme init (Light mode default)
   function applyTheme(t) {
@@ -411,6 +427,7 @@
     if (isRecording) {
       records.push({
         ts: Date.now(),
+        m: currentMachine,
         seq,
         dms,
         mm,
@@ -509,11 +526,17 @@
 
       lastSeq = null;
       lossCount = 0;
+      const dName = bleDevice.name || "PNK_DEVICE";
       const shortId = (bleDevice.id || "----").slice(0, 8);
-      devNameLabel.textContent = `기기: ${bleDevice.name || "PNK_DEVICE"}`;
+      devNameLabel.textContent = `기기: ${dName}`;
       devIdLabel.textContent = `ID: ${shortId}`;
+
+      // Auto-select machine from device name prefix
+      if (dName.startsWith("PNK_DBL_DECK")) selectMachine("double_deck");
+      else if (dName.startsWith("PNK_LEG_EXT")) selectMachine("leg_extension");
+
       setConnState("ok", "연결됨");
-      statusMsg.textContent = `✅ ${bleDevice.name} 연결됨. 무게 선택 후 [기록 시작]을 누르세요.`;
+      statusMsg.textContent = `✅ ${dName} 연결됨. 무게 선택 후 [기록 시작]을 누르세요.`;
     } catch (err) {
       setConnState("err", "연결 실패");
       statusMsg.textContent = "연결 오류: " + err.message;
@@ -531,7 +554,7 @@
       await requestWakeLock();
       btnRecord.textContent = "■ 기록 중지";
       btnRecord.className = "danger";
-      statusMsg.textContent = "● 기록 중 (1세트 = 10회 기준, 화면 꺼짐 방지 ON)";
+      statusMsg.textContent = `● [${currentMachine}] 기록 중 (1세트=10회, 화면 꺼짐 방지 ON)`;
     } else {
       releaseWakeLock();
       btnRecord.textContent = "● 기록 시작";
@@ -540,6 +563,10 @@
       statusMsg.textContent = `⏸ 일시정지 (${records.length}샘플 저장됨)`;
     }
     dirtyUI = true;
+  });
+
+  document.querySelectorAll("#machineGroup .chip").forEach((btn) => {
+    btn.addEventListener("click", () => selectMachine(btn.dataset.val));
   });
 
   document.querySelectorAll("#weightGroup .chip").forEach((btn) => {
@@ -570,6 +597,7 @@
     valMarks.textContent = markCount;
     records.push({
       ts: Date.now(),
+      m: currentMachine,
       seq: lastSeq ?? -1,
       dms: -1,
       mm: latestTof ?? -1,
@@ -588,16 +616,16 @@
     }
     const devName = bleDevice ? (bleDevice.name || "PNK") : "UNKNOWN";
     const devId = bleDevice ? (bleDevice.id || "----").slice(0, 8) : "----";
-    const lines = ["timestamp_ms,iso_time,device_name,device_id,seq,device_ms,tof_mm,weight_kg,condition,set_num,target_reps_per_set,mark"];
+    const lines = ["timestamp_ms,iso_time,machine,device_name,device_id,seq,device_ms,tof_mm,weight_kg,condition,set_num,target_reps_per_set,mark"];
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
-      lines.push(`${r.ts},${new Date(r.ts).toISOString()},${devName},${devId},${r.seq},${r.dms},${r.mm},${r.w},${r.c},${r.set},${TARGET_REPS_PER_SET},${r.mark}`);
+      lines.push(`${r.ts},${new Date(r.ts).toISOString()},${r.m || currentMachine},${devName},${devId},${r.seq},${r.dms},${r.mm},${r.w},${r.c},${r.set},${TARGET_REPS_PER_SET},${r.mark}`);
     }
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const now = new Date();
-    const fname = `pnk_leg_ext_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}_${String(now.getHours()).padStart(2,"0")}${String(now.getMinutes()).padStart(2,"0")}${String(now.getSeconds()).padStart(2,"0")}.csv`;
+    const fname = `pnk_${currentMachine}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}_${String(now.getHours()).padStart(2,"0")}${String(now.getMinutes()).padStart(2,"0")}${String(now.getSeconds()).padStart(2,"0")}.csv`;
     a.href = url;
     a.download = fname;
     document.body.appendChild(a);
