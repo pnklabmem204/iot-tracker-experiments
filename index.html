@@ -90,10 +90,18 @@
     // 새 실험 페이지 추가 시 아래 배열에 항목만 추가하면 자동으로 목록과 해시 라우트가 연결됩니다.
     const EXPERIMENTS = [
       {
+        slug: "live",
+        path: "./live/",
+        title: "PNK ML 실시간 운동 추적기 (자동 무게 · 가동범위 · 횟수)",
+        status: "ML Live",
+        blePrefix: "PNK_DBL_DECK_* · PNK_LEG_EXT_*",
+        desc: "핀을 꽂고 연결하면 내장 ML 모델(4.2KB)이 10~75kg 무게, 실시간 가동범위(%), 횟수(10회/세트)를 지연 0ms로 자동 추론"
+      },
+      {
         slug: "weight-tracker",
         path: "./weight-tracker/",
-        title: "PNK 웨이트 트래커 통합 로거 (레그 익스텐션 · 더블덱)",
-        status: "Active",
+        title: "PNK 웨이트 트래커 통합 로거 (데이터 수집용)",
+        status: "Logger",
         blePrefix: "PNK_LEG_EXT_* · PNK_DBL_DECK_*",
         desc: "907호 레그 익스텐션 & 더블덱 멀티펑션 웨이트 Raw TOF(40Hz, 8B Binary) 실측 및 ML 학습용 CSV 수집 (1세트 = 10회 기준)"
       }
@@ -102,6 +110,10 @@
     function handleHashRoute() {
       const hash = (window.location.hash || "").replace(/^#\/?/, "").trim();
       if (!hash) return;
+      if (hash === "live") {
+        window.location.replace("./live/");
+        return;
+      }
       if (hash === "leg-extension" || hash === "double-deck" || hash === "weight-tracker") {
         window.location.replace("./weight-tracker/");
         return;
