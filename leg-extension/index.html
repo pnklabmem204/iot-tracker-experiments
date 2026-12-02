@@ -171,8 +171,21 @@
     }
     .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .btn-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .floor-row { display: grid; grid-template-columns: 1fr 1fr 1fr 68px; gap: 4px; align-items: stretch; }
+    .z0-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--subcard);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
     .chip {
-      padding: 7px 4px;
+      padding: 6px 4px;
       font-size: 11.5px;
       text-align: center;
       background: var(--subcard);
@@ -247,7 +260,15 @@
       <button class="chip" data-val="other_weight">기타 기구</button>
     </div>
 
-    <div class="sec-label" style="margin-top:6px;"><span>무게 (kg)</span><span>목표: 10회 / 세트</span></div>
+    <div class="sec-label" style="margin-top:5px;"><span>바닥 촬영 조건 (카메라 분석용)</span><span>Z0 높이(mm)</span></div>
+    <div class="floor-row" id="floorGroup">
+      <button class="chip active" data-val="flow">매트(flow)</button>
+      <button class="chip" data-val="rect">A4/테이프</button>
+      <button class="chip" data-val="aruco">ArUco</button>
+      <input id="inputZ0" class="z0-input" type="number" inputmode="numeric" placeholder="Z0 mm" title="정지 상태 렌즈-바닥 거리(mm)" />
+    </div>
+
+    <div class="sec-label" style="margin-top:5px;"><span>무게 (kg)</span><span>목표: 10회 / 세트</span></div>
     <div class="btn-grid" id="weightGroup">
       <button class="chip active" data-val="0">0 kg</button>
       <button class="chip" data-val="10">10 kg</button>
@@ -299,6 +320,7 @@
   let isRecording = false;
 
   let currentMachine = "leg_extension";
+  let currentFloor = "flow";
   let currentWeight = "0";
   let currentCond = "idle";
   let currentSet = 1;
@@ -338,6 +360,7 @@
   const valSet = $("valSet");
   const valMarks = $("valMarks");
   const valExportCount = $("valExportCount");
+  const inputZ0 = $("inputZ0");
   const statusMsg = $("statusMsg");
   const btnRestore = $("btnRestore");
   const canvas = $("waveCanvas");
@@ -428,6 +451,8 @@
       records.push({
         ts: Date.now(),
         m: currentMachine,
+        fl: currentFloor,
+        z0: inputZ0.value.trim(),
         seq,
         dms,
         mm,
@@ -569,6 +594,14 @@
     btn.addEventListener("click", () => selectMachine(btn.dataset.val));
   });
 
+  document.querySelectorAll("#floorGroup .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#floorGroup .chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFloor = btn.dataset.val;
+    });
+  });
+
   document.querySelectorAll("#weightGroup .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#weightGroup .chip").forEach((b) => b.classList.remove("active"));
@@ -598,6 +631,8 @@
     records.push({
       ts: Date.now(),
       m: currentMachine,
+      fl: currentFloor,
+      z0: inputZ0.value.trim(),
       seq: lastSeq ?? -1,
       dms: -1,
       mm: latestTof ?? -1,
@@ -616,10 +651,10 @@
     }
     const devName = bleDevice ? (bleDevice.name || "PNK") : "UNKNOWN";
     const devId = bleDevice ? (bleDevice.id || "----").slice(0, 8) : "----";
-    const lines = ["timestamp_ms,iso_time,machine,device_name,device_id,seq,device_ms,tof_mm,weight_kg,condition,set_num,target_reps_per_set,mark"];
+    const lines = ["timestamp_ms,iso_time,machine,device_name,device_id,seq,device_ms,tof_mm,weight_kg,condition,set_num,target_reps_per_set,floor_mode,z0_mm,mark"];
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
-      lines.push(`${r.ts},${new Date(r.ts).toISOString()},${r.m || currentMachine},${devName},${devId},${r.seq},${r.dms},${r.mm},${r.w},${r.c},${r.set},${TARGET_REPS_PER_SET},${r.mark}`);
+      lines.push(`${r.ts},${new Date(r.ts).toISOString()},${r.m || currentMachine},${devName},${devId},${r.seq},${r.dms},${r.mm},${r.w},${r.c},${r.set},${TARGET_REPS_PER_SET},${r.fl || currentFloor},${r.z0 ?? ""},${r.mark}`);
     }
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
