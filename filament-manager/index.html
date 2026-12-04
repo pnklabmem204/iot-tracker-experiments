@@ -1,0 +1,1759 @@
+<!--
+> **Header Metadata**  
+> - **Created At**: 2026-12-04 19:10:00  
+> - **Author Agent**: Gemini 4 Hydrogen  
+> - **Document Version**: v1.0  
+> - **Updated At**: 2026-12-04 19:10:00  
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>PNK 3D 필라멘트 QR 추적 관리</title>
+  <!-- QR Scanner & Generator (CDN with graceful fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-text: #1d4ed8;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --green-text: #15803d;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --amber-text: #b45309;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --red-text: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding-bottom: 78px;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+    }
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .btn-qr-scan {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+    .btn-qr-scan:active { transform: scale(0.97); }
+
+    /* Summary Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 14px 4px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+    /* Main Content */
+    .tab-panel { display: none; padding: 10px 14px 20px; }
+    .tab-panel.active { display: block; }
+
+    .section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0 8px;
+    }
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+    .printer-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .printer-name {
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-green { background: var(--green-soft); color: var(--green-text); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .badge-blue { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-gray { background: #e2e8f0; color: #475569; }
+    .badge-red { background: var(--red-soft); color: var(--red-text); }
+
+    .spool-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .spool-meta { flex: 1; min-width: 0; }
+    .spool-title {
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .spool-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--muted);
+    }
+    .spool-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Progress Bar */
+    .prog-wrap { margin-top: 10px; }
+    .prog-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .prog-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Action Buttons */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+    .btn-danger { background: var(--red-soft); color: var(--red-text); border-color: #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; flex: 0 0 auto; }
+
+    /* Filter Chips & Search */
+    .search-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 8px;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    /* Reuse Banner */
+    .reuse-alert {
+      background: var(--amber-soft);
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .reuse-alert-title {
+      font-weight: 800;
+      color: var(--amber-text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .reuse-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 12px;
+    }
+    .reuse-kv span { display: block; color: var(--amber-text); font-size: 11px; }
+    .reuse-kv strong { color: var(--text); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 540px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-ico { font-size: 18px; line-height: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 16px 16px 24px;
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; }
+    .modal-close {
+      border: none;
+      background: var(--surface-sub);
+      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid rgba(15,23,42,0.15);
+      cursor: pointer;
+    }
+    .swatch-btn.selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Live Calculation Box */
+    .calc-box {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 10px 0 12px;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .calc-item span { display: block; font-size: 11px; color: var(--primary-text); }
+    .calc-item strong { font-size: 16px; font-weight: 800; color: var(--text); }
+
+    /* Camera Preview */
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #0f172a;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cam-guide {
+      position: absolute;
+      inset: 18%;
+      border: 2px dashed rgba(255,255,255,0.85);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    /* QR Print Box */
+    .qr-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      background: #fff;
+      margin-bottom: 12px;
+    }
+    .qr-preview-box canvas, .qr-preview-box img, .qr-preview-box svg {
+      max-width: 200px;
+      height: auto;
+    }
+
+    /* History Log Item */
+    .log-item {
+      border-left: 3px solid var(--primary);
+      padding: 8px 12px;
+      background: var(--surface);
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 8px;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .log-item.type-STORED { border-left-color: var(--amber); }
+    .log-item.type-REMOUNTED { border-left-color: var(--green); }
+    .log-item.type-EXHAUSTED { border-left-color: var(--red); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 90;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .toast.show { display: block; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #qrPrintArea, #qrPrintArea * { visibility: visible; }
+      #qrPrintArea { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div>
+      <div class="brand-title">🧵 PNK 필라멘트 QR 관제</div>
+      <div class="brand-sub">빈 스풀 차감 · 개봉/보관/중고 추적</div>
+    </div>
+    <button class="btn-qr-scan" onclick="openScannerModal()">
+      <span>📷</span><span>QR 스캔</span>
+    </button>
+  </header>
+
+  <!-- KPI Strip -->
+  <section class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-label">장착 사용중</div>
+      <div class="kpi-val" id="kpiMounted">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">보관중 (중고)</div>
+      <div class="kpi-val" id="kpiStored">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">총 잔여량</div>
+      <div class="kpi-val" id="kpiTotalNet">0g</div>
+    </div>
+  </section>
+
+  <!-- Tab 1: Printers (Mounted) -->
+  <main id="tab-printers" class="tab-panel active">
+    <div class="section-hdr">
+      <span class="section-title">🖨️ 프린터별 장착 현황</span>
+      <button class="btn btn-primary btn-sm" onclick="openNewSpoolModal()">+ 신규 개봉</button>
+    </div>
+    <div id="printerList"></div>
+  </main>
+
+  <!-- Tab 2: Storage (Used / Inventory) -->
+  <main id="tab-storage" class="tab-panel">
+    <input type="search" id="spoolSearch" class="search-box" placeholder="QR 코드, 소재(PLA/PETG), 색상, 제조사 검색..." oninput="renderStorageTab()" />
+    <div class="chips" id="storageFilters">
+      <button class="chip active" data-filter="STORED" onclick="setStorageFilter('STORED', this)">보관중 (중고)</button>
+      <button class="chip" data-filter="MOUNTED" onclick="setStorageFilter('MOUNTED', this)">장착중</button>
+      <button class="chip" data-filter="ALL" onclick="setStorageFilter('ALL', this)">전체</button>
+      <button class="chip" data-filter="EXHAUSTED" onclick="setStorageFilter('EXHAUSTED', this)">소진완료</button>
+    </div>
+    <div id="spoolList"></div>
+  </main>
+
+  <!-- Tab 3: History Logs -->
+  <main id="tab-logs" class="tab-panel">
+    <div class="section-hdr">
+      <span class="section-title">📜 사용 · 교체 · 중고 재사용 이력</span>
+      <button class="btn btn-sm" onclick="exportLogsCsv()">CSV 저장</button>
+    </div>
+    <div id="logList"></div>
+  </main>
+
+  <!-- Tab 4: Settings & Master Data -->
+  <main id="tab-settings" class="tab-panel">
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">⚖️ 빈 스풀 무게 프리셋</div>
+      <div id="presetList" style="margin-bottom:10px;"></div>
+      <div class="form-row-2">
+        <input id="newPresetBrand" class="form-control" placeholder="제조사 (예: Bambu)" />
+        <input id="newPresetType" class="form-control" placeholder="스풀 종류 (예: 플라스틱)" />
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <input id="newPresetWeight" type="number" inputmode="decimal" class="form-control" placeholder="빈 스풀 무게(g)" />
+        <button class="btn btn-primary btn-sm" onclick="addPreset()">+ 프리셋 추가</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">🖨️ 3D 프린터 목록 관리</div>
+      <div id="printerManageList" style="margin-bottom:10px;"></div>
+      <div class="btn-row" style="margin-top:8px;">
+        <input id="newPrinterName" class="form-control" placeholder="프린터명 (예: Voron 2.4 #4)" />
+        <button class="btn btn-primary btn-sm" onclick="addPrinter()">+ 추가</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:6px;">🏷️ QR 고유 코드 체계</div>
+      <div class="form-group" style="margin-bottom:6px;">
+        <select id="codeSchemeSelect" class="form-control" onchange="saveCodeScheme()">
+          <option value="generic">1단계: 범용 고유 시리얼 (FIL-YYYYMMDD-XXXX)</option>
+          <option value="structured">2단계: 구조화 코드 (제조사-소재-색상-무게-순번)</option>
+        </select>
+      </div>
+      <div class="brand-sub">※ 어떤 체계로 발급하든 QR 스캐너는 동일하게 인식·추적합니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">💾 데이터베이스 백업 / 복원</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn" onclick="exportJsonBackup()">JSON 내보내기</button>
+        <label class="btn" style="cursor:pointer;">
+          JSON 가져오기
+          <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+        </label>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-danger" onclick="resetDemoData()">샘플 데이터 초기화</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('printers', this)">
+      <span class="nav-ico">🖨️</span><span>프린터</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('storage', this)">
+      <span class="nav-ico">📦</span><span>보관함</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('logs', this)">
+      <span class="nav-ico">📜</span><span>이력</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">
+      <span class="nav-ico">⚙️</span><span>설정·DB</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Modal 1: QR Scanner -->
+<div id="modal-scanner" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title">📷 QR 코드 스캔</div>
+      <button class="modal-close" onclick="closeModal('modal-scanner')">✕</button>
+    </div>
+    <div class="cam-wrap">
+      <video id="qrVideo" playsinline muted></video>
+      <div class="cam-guide"></div>
+    </div>
+    <div id="camStatus" class="brand-sub" style="margin-bottom:10px; text-align:center;">카메라 권한을 허용하면 QR을 자동 인식합니다.</div>
+    <div class="form-group">
+      <label class="form-label">직접 코드 입력 또는 스티커 번호 입력</label>
+      <div class="btn-row" style="margin-top:0;">
+        <input id="manualQrInput" class="form-control" placeholder="예: FIL-20261204-A1B2" />
+        <button class="btn btn-primary btn-sm" onclick="handleScannedCode(document.getElementById('manualQrInput').value)">조회</button>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">빠른 테스트 (등록된 스풀 스캔 시뮬레이션)</label>
+      <div id="quickScanChips" class="chips"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: New Spool Unseal & Mount -->
+<div id="modal-new-spool" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title">✨ 신규 필라멘트 개봉</div>
+      <button class="modal-close" onclick="closeModal('modal-new-spool')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">고유 QR 코드 (미인쇄 스티커 스캔값 또는 자동발급)</label>
+      <div class="btn-row" style="margin-top:0;">
+        <input id="newSpoolId" class="form-control" />
+        <button class="btn btn-sm" onclick="regenerateSpoolId()">재발급</button>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">제조사</label>
+        <input id="newBrand" class="form-control" value="Bambu Lab" placeholder="Bambu / eSUN / ..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">소재</label>
+        <select id="newMaterial" class="form-control" onchange="onStructuredFieldChange()">
+          <option value="PLA">PLA</option>
+          <option value="PLA+">PLA+</option>
+          <option value="PETG">PETG</option>
+          <option value="ABS">ABS</option>
+          <option value="ASA">ASA</option>
+          <option value="TPU">TPU</option>
+          <option value="PA-CF">PA-CF</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">색상명</label>
+        <input id="newColorName" class="form-control" value="매트 블랙" oninput="onStructuredFieldChange()" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">컬러 칩</label>
+        <input id="newColorHex" type="color" class="form-control" value="#1e293b" style="height:40px; padding:4px;" />
+      </div>
+    </div>
+    <div class="color-swatches" id="colorSwatches" style="margin-bottom:12px;"></div>
+
+    <div class="form-group">
+      <label class="form-label">빈 스풀 무게 프리셋 (실측 잔여량 계산 기준)</label>
+      <select id="newPresetSelect" class="form-control" onchange="applyNewPreset()"></select>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">빈 스풀 무게 (g)</label>
+        <input id="newEmptyWeight" type="number" inputmode="decimal" class="form-control" value="250" oninput="updateNewGrossDefault()" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">초기 필라멘트 순무게 (g)</label>
+        <input id="newInitialNet" type="number" inputmode="decimal" class="form-control" value="1000" oninput="updateNewGrossDefault()" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">개봉 시 저울 총무게 (g)</label>
+        <input id="newInitialGross" type="number" inputmode="decimal" class="form-control" value="1250" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">장착할 프린터</label>
+        <select id="newPrinterSelect" class="form-control"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">개봉 일시</label>
+      <input id="newOpenedAt" type="datetime-local" class="form-control" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="submitNewSpool()">개봉 등록 &amp; QR 발급</button>
+  </div>
+</div>
+
+<!-- Modal 3: Swap / Weigh / Store -->
+<div id="modal-weigh" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title">⚖️ 교체 · 잔여량 계측 및 보관</div>
+      <button class="modal-close" onclick="closeModal('modal-weigh')">✕</button>
+    </div>
+    <div id="weighSpoolSummary" class="card" style="background:var(--surface-sub); margin-bottom:12px;"></div>
+    <div class="form-group">
+      <label class="form-label">저울로 측정한 현재 총무게 (스풀 포함 g)</label>
+      <input id="weighGrossInput" type="number" inputmode="decimal" class="form-control" style="font-size:20px; font-weight:800; text-align:center;" oninput="recalcWeighPreview()" />
+    </div>
+    <div class="calc-box">
+      <div class="calc-grid">
+        <div class="calc-item"><span>실제 잔여량</span><strong id="calcNetG">0g</strong></div>
+        <div class="calc-item"><span>잔여율</span><strong id="calcPct">0%</strong></div>
+        <div class="calc-item"><span>이번 소모량</span><strong id="calcDelta">0g</strong></div>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">보관 위치</label>
+        <input id="weighStorageLoc" class="form-control" value="제습함 A" placeholder="제습함 A / 진공백 #1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">교체/보관 일시</label>
+        <input id="weighAtInput" type="datetime-local" class="form-control" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">메모 (습기·출력 품질 등)</label>
+      <input id="weighMemo" class="form-control" placeholder="예: 건조 상태 양호" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-amber" onclick="submitWeigh('STORED')">📦 탈거 후 보관</button>
+      <button class="btn btn-primary" onclick="submitWeigh('WEIGHED')">⚖️ 장착유지 계측</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger" onclick="submitWeigh('EXHAUSTED')">🏁 소진 완료 (폐기)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 4: Reuse (Remount Stored Spool) -->
+<div id="modal-reuse" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title">♻️ 중고 필라멘트 재사용 장착</div>
+      <button class="modal-close" onclick="closeModal('modal-reuse')">✕</button>
+    </div>
+    <div id="reuseAlertBanner" class="reuse-alert"></div>
+    <div class="form-group">
+      <label class="form-label">장착 전 저울 재확인 총무게 (선택 · 변동 없으면 그대로)</label>
+      <input id="reuseGrossInput" type="number" inputmode="decimal" class="form-control" oninput="recalcReusePreview()" />
+      <div id="reuseNetHint" class="brand-sub" style="margin-top:4px;"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">장착할 프린터</label>
+        <select id="reusePrinterSelect" class="form-control"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">재장착 일시</label>
+        <input id="reuseAtInput" type="datetime-local" class="form-control" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">메모</label>
+      <input id="reuseMemo" class="form-control" placeholder="예: 3시간 브래킷 출력용 재장착" />
+    </div>
+    <button class="btn btn-green" style="width:100%;" onclick="submitReuse()">🖨️ 중고 필라멘트 재장착 시작</button>
+  </div>
+</div>
+
+<!-- Modal 5: QR Label Viewer & Printer -->
+<div id="modal-qr-view" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title">🏷️ 필라멘트 QR 라벨</div>
+      <button class="modal-close" onclick="closeModal('modal-qr-view')">✕</button>
+    </div>
+    <div id="qrPrintArea" class="qr-preview-box">
+      <div id="qrRenderTarget"></div>
+      <div id="qrLabelCode" style="font-family:monospace; font-weight:800; font-size:15px; margin-top:8px;"></div>
+      <div id="qrLabelMeta" style="font-size:12px; color:#475569; margin-top:3px; text-align:center;"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="window.print()">🖨️ 라벨 인쇄</button>
+      <button class="btn" onclick="copyQrCodeText()">📋 코드 복사</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'pnk_filament_manager_db_v1';
+let db = null;
+let storageFilter = 'STORED';
+let activeWeighSpoolId = null;
+let activeReuseSpoolId = null;
+let activeQrCodeText = '';
+let camStream = null;
+let scanRaf = null;
+
+const SWATCHES = [
+  { name: '매트 블랙', hex: '#1e293b' },
+  { name: '제이드 화이트', hex: '#f8fafc' },
+  { name: '코발트 블루', hex: '#2563eb' },
+  { name: '스칼렛 레드', hex: '#dc2626' },
+  { name: '에메랄드 그린', hex: '#16a34a' },
+  { name: '시그널 오렌지', hex: '#ea580c' },
+  { name: '실버 그레이', hex: '#94a3b8' },
+  { name: '골드 옐로우', hex: '#eab308' }
+];
+
+function nowLocalInput(offsetHours = 0) {
+  const d = new Date(Date.now() + offsetHours * 3600 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fmtDate(iso) {
+  if (!iso) return '-';
+  return iso.replace('T', ' ').slice(0, 16);
+}
+
+function daysAgoText(iso) {
+  if (!iso) return '';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const days = Math.floor(diffMs / 86400000);
+  if (days <= 0) return '오늘';
+  return `${days}일 전`;
+}
+
+function createInitialDb() {
+  const tOpen1 = nowLocalInput(-24 * 12);
+  const tOpen2 = nowLocalInput(-24 * 18);
+  const tStore2 = nowLocalInput(-24 * 5);
+  const tOpen3 = nowLocalInput(-24 * 3);
+  return {
+    codeScheme: 'generic',
+    presets: [
+      { preset_id: 'pre_bambu_std', brand: 'Bambu Lab', spool_type: '재사용 플라스틱', empty_weight_g: 250 },
+      { preset_id: 'pre_bambu_ht', brand: 'Bambu Lab', spool_type: '고온용 스풀', empty_weight_g: 215 },
+      { preset_id: 'pre_esun_card', brand: 'eSUN', spool_type: '종이 스풀', empty_weight_g: 145 },
+      { preset_id: 'pre_esun_plas', brand: 'eSUN', spool_type: '플라스틱 스풀', empty_weight_g: 230 },
+      { preset_id: 'pre_poly_card', brand: 'Polymaker', spool_type: '종이 스풀', empty_weight_g: 140 }
+    ],
+    printers: [
+      { printer_id: 'prt_x1c_1', name: 'Bambu X1C #1', model: 'X1 Carbon' },
+      { printer_id: 'prt_p1s_2', name: 'Bambu P1S #2', model: 'P1S' },
+      { printer_id: 'prt_a1m_3', name: 'A1 Mini #3', model: 'A1 Mini' }
+    ],
+    spools: [
+      {
+        spool_id: 'FIL-20261122-8K3M',
+        code_scheme: 'generic',
+        brand: 'Bambu Lab',
+        material: 'PLA',
+        color_name: '매트 블랙',
+        color_hex: '#1e293b',
+        empty_spool_g: 250,
+        initial_net_g: 1000,
+        current_gross_g: 870,
+        current_net_g: 620,
+        total_used_g: 380,
+        status: 'MOUNTED',
+        current_printer_id: 'prt_x1c_1',
+        storage_location: '',
+        opened_at: tOpen1,
+        last_mounted_at: tOpen1,
+        last_stored_at: null,
+        stored_net_g_snap: null,
+        reuse_count: 0
+      },
+      {
+        spool_id: 'FIL-20261116-4P9Q',
+        code_scheme: 'generic',
+        brand: 'eSUN',
+        material: 'PETG',
+        color_name: '코발트 블루',
+        color_hex: '#2563eb',
+        empty_spool_g: 145,
+        initial_net_g: 1000,
+        current_gross_g: 580,
+        current_net_g: 435,
+        total_used_g: 565,
+        status: 'STORED',
+        current_printer_id: null,
+        last_printer_id: 'prt_p1s_2',
+        storage_location: '제습함 A-2',
+        opened_at: tOpen2,
+        last_mounted_at: tOpen2,
+        last_stored_at: tStore2,
+        stored_net_g_snap: 435,
+        reuse_count: 1
+      },
+      {
+        spool_id: 'FIL-20261201-2W7N',
+        code_scheme: 'generic',
+        brand: 'Polymaker',
+        material: 'ASA',
+        color_name: '시그널 오렌지',
+        color_hex: '#ea580c',
+        empty_spool_g: 140,
+        initial_net_g: 1000,
+        current_gross_g: 1020,
+        current_net_g: 880,
+        total_used_g: 120,
+        status: 'MOUNTED',
+        current_printer_id: 'prt_p1s_2',
+        storage_location: '',
+        opened_at: tOpen3,
+        last_mounted_at: tOpen3,
+        last_stored_at: null,
+        stored_net_g_snap: null,
+        reuse_count: 0
+      }
+    ],
+    logs: [
+      {
+        log_id: 'log_1',
+        spool_id: 'FIL-20261116-4P9Q',
+        event_type: 'OPENED',
+        printer_id: 'prt_p1s_2',
+        gross_weight_g: 1145,
+        net_weight_g: 1000,
+        delta_used_g: 0,
+        memo: '신규 개봉 및 장착',
+        created_at: tOpen2
+      },
+      {
+        log_id: 'log_2',
+        spool_id: 'FIL-20261116-4P9Q',
+        event_type: 'STORED',
+        printer_id: 'prt_p1s_2',
+        gross_weight_g: 580,
+        net_weight_g: 435,
+        delta_used_g: 565,
+        storage_location: '제습함 A-2',
+        memo: '지그 출력 후 교체 보관',
+        created_at: tStore2
+      },
+      {
+        log_id: 'log_3',
+        spool_id: 'FIL-20261122-8K3M',
+        event_type: 'OPENED',
+        printer_id: 'prt_x1c_1',
+        gross_weight_g: 1250,
+        net_weight_g: 1000,
+        delta_used_g: 0,
+        memo: '신규 개봉 및 장착',
+        created_at: tOpen1
+      },
+      {
+        log_id: 'log_4',
+        spool_id: 'FIL-20261201-2W7N',
+        event_type: 'OPENED',
+        printer_id: 'prt_p1s_2',
+        gross_weight_g: 1140,
+        net_weight_g: 1000,
+        delta_used_g: 0,
+        memo: '신규 개봉 및 장착',
+        created_at: tOpen3
+      }
+    ]
+  };
+}
+
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    db = raw ? JSON.parse(raw) : createInitialDb();
+  } catch (e) {
+    db = createInitialDb();
+  }
+  saveDb();
+}
+
+function saveDb() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function getPrinterName(pid) {
+  const p = db.printers.find(x => x.printer_id === pid);
+  return p ? p.name : '미지정';
+}
+
+function generateSpoolId() {
+  const scheme = db.codeScheme || 'generic';
+  if (scheme === 'structured') {
+    const brand = (document.getElementById('newBrand')?.value || 'PNK').replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase() || 'GEN';
+    const mat = (document.getElementById('newMaterial')?.value || 'PLA').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const wt = Math.round(Number(document.getElementById('newInitialNet')?.value || 1000));
+    const seq = String(db.spools.length + 1).padStart(4, '0');
+    return `${brand}-${mat}-${wt}G-${seq}`;
+  }
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `FIL-${ymd}-${rand}`;
+}
+
+function onStructuredFieldChange() {
+  if (db.codeScheme === 'structured') {
+    document.getElementById('newSpoolId').value = generateSpoolId();
+  }
+}
+
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAll();
+}
+
+function renderAll() {
+  const mounted = db.spools.filter(s => s.status === 'MOUNTED');
+  const stored = db.spools.filter(s => s.status === 'STORED');
+  const totalNet = db.spools.filter(s => s.status !== 'EXHAUSTED').reduce((acc, s) => acc + Number(s.current_net_g || 0), 0);
+  document.getElementById('kpiMounted').textContent = mounted.length;
+  document.getElementById('kpiStored').textContent = stored.length;
+  document.getElementById('kpiTotalNet').textContent = `${Math.round(totalNet).toLocaleString()}g`;
+
+  renderPrintersTab();
+  renderStorageTab();
+  renderLogsTab();
+  renderSettingsTab();
+}
+
+function progressColor(pct) {
+  if (pct <= 15) return 'var(--red)';
+  if (pct <= 35) return 'var(--amber)';
+  return 'var(--green)';
+}
+
+function renderPrintersTab() {
+  const container = document.getElementById('printerList');
+  container.innerHTML = db.printers.map(p => {
+    const mountedSpool = db.spools.find(s => s.status === 'MOUNTED' && s.current_printer_id === p.printer_id);
+    if (!mountedSpool) {
+      return `
+        <div class="card">
+          <div class="printer-hdr">
+            <div class="printer-name">🖨️ ${p.name}</div>
+            <span class="badge badge-gray">비어 있음</span>
+          </div>
+          <div class="brand-sub" style="margin-bottom:10px;">현재 장착된 필라멘트가 없습니다.</div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-primary" onclick="openNewSpoolModal('${p.printer_id}')">+ 신규 개봉 장착</button>
+            <button class="btn" onclick="switchTab('storage', document.querySelectorAll('.nav-btn')[1])">♻️ 보관함에서 선택</button>
+          </div>
+        </div>
+      `;
+    }
+    const pct = Math.max(0, Math.min(100, Math.round((mountedSpool.current_net_g / mountedSpool.initial_net_g) * 100)));
+    return `
+      <div class="card">
+        <div class="printer-hdr">
+          <div class="printer-name">🖨️ ${p.name}</div>
+          <span class="badge badge-green">● 사용중 (${daysAgoText(mountedSpool.last_mounted_at)})</span>
+        </div>
+        <div class="spool-row">
+          <div class="color-dot" style="background:${mountedSpool.color_hex};"></div>
+          <div class="spool-meta">
+            <div class="spool-title">
+              <span>${mountedSpool.brand} ${mountedSpool.material} (${mountedSpool.color_name})</span>
+              ${mountedSpool.reuse_count > 0 ? `<span class="badge badge-amber">♻️ 중고 ${mountedSpool.reuse_count}회</span>` : ''}
+            </div>
+            <div class="spool-sub">
+              <span class="spool-code">${mountedSpool.spool_id}</span>
+              · 빈 스풀 ${mountedSpool.empty_spool_g}g
+            </div>
+            <div class="spool-sub">
+              개봉: ${fmtDate(mountedSpool.opened_at)}
+              ${mountedSpool.last_stored_at ? `<br/>직전 보관: ${fmtDate(mountedSpool.last_stored_at)} (${mountedSpool.stored_net_g_snap}g 시점)` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-top">
+            <span>실제 잔여량: <strong>${Math.round(mountedSpool.current_net_g)}g</strong> / ${mountedSpool.initial_net_g}g</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="prog-bar">
+            <div class="prog-fill" style="width:${pct}%; background:${progressColor(pct)};"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-amber" onclick="openWeighModal('${mountedSpool.spool_id}')">⚖️ 교체 / 잔여량 계측</button>
+          <button class="btn btn-sm" onclick="openQrViewModal('${mountedSpool.spool_id}')">🏷️ QR</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setStorageFilter(f, btn) {
+  storageFilter = f;
+  document.querySelectorAll('#storageFilters .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderStorageTab();
+}
+
+function renderStorageTab() {
+  const q = (document.getElementById('spoolSearch').value || '').trim().toLowerCase();
+  const list = db.spools.filter(s => {
+    if (storageFilter !== 'ALL' && s.status !== storageFilter) return false;
+    if (!q) return true;
+    return [s.spool_id, s.brand, s.material, s.color_name, s.storage_location].join(' ').toLowerCase().includes(q);
+  });
+  const el = document.getElementById('spoolList');
+  if (!list.length) {
+    el.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">조건에 맞는 필라멘트가 없습니다.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(s => {
+    const pct = Math.max(0, Math.min(100, Math.round((s.current_net_g / s.initial_net_g) * 100)));
+    const statusBadge = s.status === 'MOUNTED'
+      ? `<span class="badge badge-green">장착중 · ${getPrinterName(s.current_printer_id)}</span>`
+      : s.status === 'STORED'
+        ? `<span class="badge badge-amber">보관중 · ${s.storage_location || '보관함'}</span>`
+        : `<span class="badge badge-red">소진완료</span>`;
+
+    return `
+      <div class="card">
+        <div class="spool-row">
+          <div class="color-dot" style="background:${s.color_hex};"></div>
+          <div class="spool-meta">
+            <div class="spool-title">
+              <span>${s.brand} ${s.material} (${s.color_name})</span>
+              ${statusBadge}
+            </div>
+            <div class="spool-sub">
+              <span class="spool-code">${s.spool_id}</span>
+              · 빈 스풀 ${s.empty_spool_g}g · 총무게 ${Math.round(s.current_gross_g)}g
+            </div>
+            <div class="spool-sub">
+              개봉: ${fmtDate(s.opened_at)}
+              ${s.last_stored_at ? `<br/><strong>보관일: ${fmtDate(s.last_stored_at)} (${daysAgoText(s.last_stored_at)})</strong>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-top">
+            <span>실제 잔여: <strong>${Math.round(s.current_net_g)}g</strong> (누적사용 ${Math.round(s.total_used_g)}g)</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="prog-bar">
+            <div class="prog-fill" style="width:${pct}%; background:${progressColor(pct)};"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          ${s.status === 'STORED' ? `<button class="btn btn-green" onclick="openReuseModal('${s.spool_id}')">♻️ 중고 재장착</button>` : ''}
+          ${s.status === 'MOUNTED' ? `<button class="btn btn-amber" onclick="openWeighModal('${s.spool_id}')">⚖️ 교체/보관</button>` : ''}
+          <button class="btn btn-sm" onclick="openQrViewModal('${s.spool_id}')">🏷️ QR</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLogsTab() {
+  const el = document.getElementById('logList');
+  const sorted = [...db.logs].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const typeLabel = {
+    OPENED: '✨ 신규 개봉',
+    STORED: '📦 교체 보관',
+    REMOUNTED: '♻️ 중고 재사용',
+    WEIGHED: '⚖️ 중간 계측',
+    EXHAUSTED: '🏁 소진 완료'
+  };
+  el.innerHTML = sorted.map(l => {
+    const spool = db.spools.find(s => s.spool_id === l.spool_id);
+    const title = spool ? `${spool.brand} ${spool.material} (${spool.color_name})` : l.spool_id;
+    return `
+      <div class="log-item type-${l.event_type}">
+        <div style="display:flex; justify-content:space-between; font-weight:800; font-size:13px;">
+          <span>${typeLabel[l.event_type] || l.event_type} · ${title}</span>
+          <span style="font-size:11px; color:var(--muted);">${fmtDate(l.created_at)}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+          <span class="spool-code">${l.spool_id}</span>
+          ${l.printer_id ? ` · 🖨️ ${getPrinterName(l.printer_id)}` : ''}
+          ${l.storage_location ? ` · 📦 ${l.storage_location}` : ''}
+        </div>
+        <div style="font-size:12px; margin-top:4px;">
+          잔여 <strong>${Math.round(l.net_weight_g || 0)}g</strong> (총무게 ${Math.round(l.gross_weight_g || 0)}g)
+          ${l.delta_used_g > 0 ? ` · <span style="color:var(--red-text); font-weight:700;">-${Math.round(l.delta_used_g)}g 소모</span>` : ''}
+          ${l.prev_stored_at ? `<div style="color:var(--amber-text); font-size:11px; margin-top:2px;">↳ 직전 보관(${fmtDate(l.prev_stored_at)}, 잔여 ${Math.round(l.prev_stored_net_g)}g)에서 재사용</div>` : ''}
+          ${l.memo ? `<div style="color:var(--muted); font-size:11px; margin-top:2px;">메모: ${l.memo}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSettingsTab() {
+  document.getElementById('codeSchemeSelect').value = db.codeScheme || 'generic';
+  document.getElementById('presetList').innerHTML = db.presets.map(p => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
+      <span><strong>${p.brand}</strong> ${p.spool_type} · <strong>${p.empty_weight_g}g</strong></span>
+      <button class="btn btn-danger btn-sm" onclick="deletePreset('${p.preset_id}')">삭제</button>
+    </div>
+  `).join('');
+  document.getElementById('printerManageList').innerHTML = db.printers.map(p => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
+      <span>🖨️ <strong>${p.name}</strong></span>
+      <button class="btn btn-danger btn-sm" onclick="deletePrinter('${p.printer_id}')">삭제</button>
+    </div>
+  `).join('');
+}
+
+/* Modal Helpers */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'modal-scanner') stopScanner();
+}
+
+/* Scanner */
+function openScannerModal() {
+  document.getElementById('manualQrInput').value = '';
+  document.getElementById('quickScanChips').innerHTML = db.spools.slice(0, 6).map(s =>
+    `<button class="chip" onclick="handleScannedCode('${s.spool_id}')">${s.spool_id} (${s.status === 'STORED' ? '보관' : '장착'})</button>`
+  ).join('');
+  openModal('modal-scanner');
+  startCameraScanner();
+}
+
+async function startCameraScanner() {
+  const video = document.getElementById('qrVideo');
+  const statusEl = document.getElementById('camStatus');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.textContent = '이 브라우저는 카메라 API를 지원하지 않습니다. 아래 직접 입력을 사용하세요.';
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = camStream;
+    await video.play();
+    statusEl.textContent = 'QR 코드를 사각형 안에 비춰주세요...';
+
+    const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const tick = async () => {
+      if (!camStream) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        if (detector) {
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length > 0 && codes[0].rawValue) {
+              handleScannedCode(codes[0].rawValue);
+              return;
+            }
+          } catch (e) {}
+        } else if (window.jsQR) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imgData.data, imgData.width, imgData.height);
+          if (code && code.data) {
+            handleScannedCode(code.data);
+            return;
+          }
+        }
+      }
+      scanRaf = requestAnimationFrame(tick);
+    };
+    scanRaf = requestAnimationFrame(tick);
+  } catch (err) {
+    statusEl.textContent = '카메라 접근이 거부되었거나 장치가 없습니다. 아래 직접 입력을 사용하세요.';
+  }
+}
+
+function stopScanner() {
+  if (scanRaf) cancelAnimationFrame(scanRaf);
+  scanRaf = null;
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+}
+
+function handleScannedCode(rawCode) {
+  const code = (rawCode || '').trim();
+  if (!code) return showToast('QR 코드를 입력하세요.');
+  closeModal('modal-scanner');
+
+  const found = db.spools.find(s => s.spool_id === code);
+  if (!found) {
+    openNewSpoolModal(null, code);
+    showToast(`미등록 QR (${code}) ➔ 신규 개봉으로 이동`);
+    return;
+  }
+  if (found.status === 'MOUNTED') {
+    openWeighModal(found.spool_id);
+  } else if (found.status === 'STORED') {
+    openReuseModal(found.spool_id);
+  } else {
+    openQrViewModal(found.spool_id);
+    showToast('이미 소진 완료된 필라멘트입니다.');
+  }
+}
+
+/* New Spool Modal */
+function openNewSpoolModal(preselectedPrinterId = null, prefilledQr = null) {
+  document.getElementById('newSpoolId').value = prefilledQr || generateSpoolId();
+  document.getElementById('newOpenedAt').value = nowLocalInput();
+
+  const swEl = document.getElementById('colorSwatches');
+  swEl.innerHTML = SWATCHES.map(sw => `
+    <button type="button" class="swatch-btn" style="background:${sw.hex};" title="${sw.name}"
+      onclick="selectSwatch('${sw.name}', '${sw.hex}')"></button>
+  `).join('');
+
+  const pSel = document.getElementById('newPresetSelect');
+  pSel.innerHTML = db.presets.map(p =>
+    `<option value="${p.preset_id}">${p.brand} - ${p.spool_type} (${p.empty_weight_g}g)</option>`
+  ).join('') + `<option value="custom">직접 입력</option>`;
+
+  const prtSel = document.getElementById('newPrinterSelect');
+  prtSel.innerHTML = db.printers.map(p =>
+    `<option value="${p.printer_id}">${p.name}</option>`
+  ).join('') + `<option value="">장착 안 함 (보관함 직행)</option>`;
+  if (preselectedPrinterId) prtSel.value = preselectedPrinterId;
+
+  applyNewPreset();
+  openModal('modal-new-spool');
+}
+
+function regenerateSpoolId() {
+  document.getElementById('newSpoolId').value = generateSpoolId();
+}
+
+function selectSwatch(name, hex) {
+  document.getElementById('newColorName').value = name;
+  document.getElementById('newColorHex').value = hex;
+  onStructuredFieldChange();
+}
+
+function applyNewPreset() {
+  const pid = document.getElementById('newPresetSelect').value;
+  const preset = db.presets.find(p => p.preset_id === pid);
+  if (preset) {
+    document.getElementById('newEmptyWeight').value = preset.empty_weight_g;
+    if (preset.brand) document.getElementById('newBrand').value = preset.brand;
+  }
+  updateNewGrossDefault();
+}
+
+function updateNewGrossDefault() {
+  const emp = Number(document.getElementById('newEmptyWeight').value || 0);
+  const net = Number(document.getElementById('newInitialNet').value || 0);
+  document.getElementById('newInitialGross').value = emp + net;
+}
+
+function submitNewSpool() {
+  const spoolId = document.getElementById('newSpoolId').value.trim();
+  if (!spoolId) return showToast('고유 QR 코드를 입력하세요.');
+  if (db.spools.some(s => s.spool_id === spoolId)) return showToast('이미 존재하는 QR 코드입니다.');
+
+  const emptyG = Number(document.getElementById('newEmptyWeight').value || 0);
+  const initNetG = Number(document.getElementById('newInitialNet').value || 1000);
+  const initGrossG = Number(document.getElementById('newInitialGross').value || (emptyG + initNetG));
+  const netG = Math.max(0, initGrossG - emptyG);
+  const printerId = document.getElementById('newPrinterSelect').value || null;
+  const openedAt = document.getElementById('newOpenedAt').value || nowLocalInput();
+
+  if (printerId) {
+    const occupied = db.spools.find(s => s.status === 'MOUNTED' && s.current_printer_id === printerId);
+    if (occupied) {
+      return showToast(`해당 프린터에 이미 ${occupied.spool_id}가 장착중입니다. 먼저 교체/보관하세요.`);
+    }
+  }
+
+  const spool = {
+    spool_id: spoolId,
+    code_scheme: db.codeScheme || 'generic',
+    brand: document.getElementById('newBrand').value.trim() || '기타',
+    material: document.getElementById('newMaterial').value,
+    color_name: document.getElementById('newColorName').value.trim() || '기본',
+    color_hex: document.getElementById('newColorHex').value,
+    empty_spool_g: emptyG,
+    initial_net_g: initNetG,
+    current_gross_g: initGrossG,
+    current_net_g: netG,
+    total_used_g: Math.max(0, initNetG - netG),
+    status: printerId ? 'MOUNTED' : 'STORED',
+    current_printer_id: printerId,
+    storage_location: printerId ? '' : '보관함',
+    opened_at: openedAt,
+    last_mounted_at: printerId ? openedAt : null,
+    last_stored_at: printerId ? null : openedAt,
+    stored_net_g_snap: printerId ? null : netG,
+    reuse_count: 0
+  };
+  db.spools.unshift(spool);
+  db.logs.push({
+    log_id: 'log_' + Date.now(),
+    spool_id: spoolId,
+    event_type: 'OPENED',
+    printer_id: printerId,
+    gross_weight_g: initGrossG,
+    net_weight_g: netG,
+    delta_used_g: 0,
+    memo: printerId ? '신규 개봉 및 프린터 장착' : '신규 개봉 후 보관함 등록',
+    created_at: openedAt
+  });
+  saveDb();
+  closeModal('modal-new-spool');
+  renderAll();
+  openQrViewModal(spoolId);
+  showToast('신규 필라멘트 개봉 및 QR 발급 완료!');
+}
+
+/* Weigh / Store Modal */
+function openWeighModal(spoolId) {
+  activeWeighSpoolId = spoolId;
+  const s = db.spools.find(x => x.spool_id === spoolId);
+  if (!s) return;
+  document.getElementById('weighSpoolSummary').innerHTML = `
+    <div style="font-weight:800;">${s.brand} ${s.material} (${s.color_name})</div>
+    <div class="brand-sub"><span class="spool-code">${s.spool_id}</span> · 빈 스풀 <strong>${s.empty_spool_g}g</strong> · 직전 잔여 <strong>${Math.round(s.current_net_g)}g</strong></div>
+  `;
+  document.getElementById('weighGrossInput').value = Math.round(s.current_gross_g);
+  document.getElementById('weighAtInput').value = nowLocalInput();
+  document.getElementById('weighMemo').value = '';
+  recalcWeighPreview();
+  openModal('modal-weigh');
+}
+
+function recalcWeighPreview() {
+  const s = db.spools.find(x => x.spool_id === activeWeighSpoolId);
+  if (!s) return;
+  const gross = Number(document.getElementById('weighGrossInput').value || 0);
+  const net = Math.max(0, gross - s.empty_spool_g);
+  const pct = Math.max(0, Math.min(100, Math.round((net / s.initial_net_g) * 100)));
+  const delta = Math.max(0, s.current_net_g - net);
+  document.getElementById('calcNetG').textContent = `${Math.round(net)}g`;
+  document.getElementById('calcPct').textContent = `${pct}%`;
+  document.getElementById('calcDelta').textContent = `-${Math.round(delta)}g`;
+}
+
+function submitWeigh(actionType) {
+  const s = db.spools.find(x => x.spool_id === activeWeighSpoolId);
+  if (!s) return;
+  const gross = Number(document.getElementById('weighGrossInput').value || 0);
+  const net = Math.max(0, gross - s.empty_spool_g);
+  const delta = Math.max(0, s.current_net_g - net);
+  const at = document.getElementById('weighAtInput').value || nowLocalInput();
+  const loc = document.getElementById('weighStorageLoc').value.trim() || '보관함';
+  const memo = document.getElementById('weighMemo').value.trim();
+  const prevPrinter = s.current_printer_id;
+
+  s.current_gross_g = gross;
+  s.current_net_g = net;
+  s.total_used_g = Math.max(0, s.initial_net_g - net);
+
+  if (actionType === 'STORED') {
+    s.status = 'STORED';
+    s.last_printer_id = prevPrinter;
+    s.current_printer_id = null;
+    s.storage_location = loc;
+    s.last_stored_at = at;
+    s.stored_net_g_snap = net;
+  } else if (actionType === 'EXHAUSTED') {
+    s.status = 'EXHAUSTED';
+    s.last_printer_id = prevPrinter;
+    s.current_printer_id = null;
+    s.current_net_g = 0;
+  }
+
+  db.logs.push({
+    log_id: 'log_' + Date.now(),
+    spool_id: s.spool_id,
+    event_type: actionType,
+    printer_id: prevPrinter,
+    gross_weight_g: gross,
+    net_weight_g: net,
+    delta_used_g: delta,
+    storage_location: actionType === 'STORED' ? loc : '',
+    memo: memo,
+    created_at: at
+  });
+  saveDb();
+  closeModal('modal-weigh');
+  renderAll();
+  showToast(actionType === 'STORED' ? `잔여 ${Math.round(net)}g 기록 후 보관 완료` : actionType === 'EXHAUSTED' ? '소진 완료 처리됨' : '중간 계측 저장됨');
+}
+
+/* Reuse Modal */
+function openReuseModal(spoolId) {
+  activeReuseSpoolId = spoolId;
+  const s = db.spools.find(x => x.spool_id === spoolId);
+  if (!s) return;
+  const pct = Math.max(0, Math.min(100, Math.round((s.current_net_g / s.initial_net_g) * 100)));
+  document.getElementById('reuseAlertBanner').innerHTML = `
+    <div class="reuse-alert-title">♻️ 중고 필라멘트 추적 정보 (${s.brand} ${s.material} · ${s.color_name})</div>
+    <div class="reuse-grid">
+      <div class="reuse-kv"><span>보관 시점</span><strong>${fmtDate(s.last_stored_at)} (${daysAgoText(s.last_stored_at)})</strong></div>
+      <div class="reuse-kv"><span>보관 시 잔여량</span><strong>${Math.round(s.current_net_g)}g / ${s.initial_net_g}g (${pct}%)</strong></div>
+      <div class="reuse-kv"><span>최초 개봉일</span><strong>${fmtDate(s.opened_at)}</strong></div>
+      <div class="reuse-kv"><span>보관 위치 / 재사용</span><strong>${s.storage_location || '보관함'} · ${s.reuse_count}회</strong></div>
+    </div>
+  `;
+  document.getElementById('reuseGrossInput').value = Math.round(s.current_gross_g);
+  document.getElementById('reuseAtInput').value = nowLocalInput();
+  document.getElementById('reuseMemo').value = '';
+  document.getElementById('reusePrinterSelect').innerHTML = db.printers.map(p =>
+    `<option value="${p.printer_id}">${p.name}</option>`
+  ).join('');
+  recalcReusePreview();
+  openModal('modal-reuse');
+}
+
+function recalcReusePreview() {
+  const s = db.spools.find(x => x.spool_id === activeReuseSpoolId);
+  if (!s) return;
+  const gross = Number(document.getElementById('reuseGrossInput').value || 0);
+  const net = Math.max(0, gross - s.empty_spool_g);
+  document.getElementById('reuseNetHint').textContent = `빈 스풀(${s.empty_spool_g}g) 차감 ➔ 실제 재사용 시작 잔여량: ${Math.round(net)}g`;
+}
+
+function submitReuse() {
+  const s = db.spools.find(x => x.spool_id === activeReuseSpoolId);
+  if (!s) return;
+  const printerId = document.getElementById('reusePrinterSelect').value;
+  const occupied = db.spools.find(x => x.status === 'MOUNTED' && x.current_printer_id === printerId);
+  if (occupied) {
+    return showToast(`해당 프린터에 이미 ${occupied.spool_id}가 장착중입니다. 먼저 교체/보관하세요.`);
+  }
+
+  const prevStoredAt = s.last_stored_at;
+  const prevStoredNet = s.stored_net_g_snap ?? s.current_net_g;
+  const gross = Number(document.getElementById('reuseGrossInput').value || s.current_gross_g);
+  const net = Math.max(0, gross - s.empty_spool_g);
+  const at = document.getElementById('reuseAtInput').value || nowLocalInput();
+
+  s.status = 'MOUNTED';
+  s.current_printer_id = printerId;
+  s.current_gross_g = gross;
+  s.current_net_g = net;
+  s.last_mounted_at = at;
+  s.reuse_count = (s.reuse_count || 0) + 1;
+
+  db.logs.push({
+    log_id: 'log_' + Date.now(),
+    spool_id: s.spool_id,
+    event_type: 'REMOUNTED',
+    printer_id: printerId,
+    gross_weight_g: gross,
+    net_weight_g: net,
+    delta_used_g: 0,
+    prev_stored_at: prevStoredAt,
+    prev_stored_net_g: prevStoredNet,
+    memo: document.getElementById('reuseMemo').value.trim(),
+    created_at: at
+  });
+  saveDb();
+  closeModal('modal-reuse');
+  switchTab('printers', document.querySelectorAll('.nav-btn')[0]);
+  showToast('중고 필라멘트 재장착 완료!');
+}
+
+/* QR Label Viewer */
+function openQrViewModal(spoolId) {
+  const s = db.spools.find(x => x.spool_id === spoolId);
+  if (!s) return;
+  activeQrCodeText = s.spool_id;
+  document.getElementById('qrLabelCode').textContent = s.spool_id;
+  document.getElementById('qrLabelMeta').innerHTML = `${s.brand} ${s.material} (${s.color_name})<br/>빈 스풀 ${s.empty_spool_g}g · 개봉 ${fmtDate(s.opened_at)}`;
+
+  const target = document.getElementById('qrRenderTarget');
+  target.innerHTML = '';
+  if (window.qrcode) {
+    const qr = qrcode(0, 'M');
+    qr.addData(s.spool_id);
+    qr.make();
+    target.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2 });
+  } else {
+    target.innerHTML = `<div style="padding:20px; border:1px solid #cbd5e1; font-family:monospace;">[QR: ${s.spool_id}]</div>`;
+  }
+  openModal('modal-qr-view');
+}
+
+function copyQrCodeText() {
+  navigator.clipboard?.writeText(activeQrCodeText);
+  showToast(`코드 복사됨: ${activeQrCodeText}`);
+}
+
+/* Settings Actions */
+function addPreset() {
+  const brand = document.getElementById('newPresetBrand').value.trim();
+  const type = document.getElementById('newPresetType').value.trim();
+  const w = Number(document.getElementById('newPresetWeight').value);
+  if (!brand || !type || !w) return showToast('제조사, 종류, 무게를 모두 입력하세요.');
+  db.presets.push({ preset_id: 'pre_' + Date.now(), brand, spool_type: type, empty_weight_g: w });
+  document.getElementById('newPresetBrand').value = '';
+  document.getElementById('newPresetType').value = '';
+  document.getElementById('newPresetWeight').value = '';
+  saveDb();
+  renderAll();
+  showToast('빈 스풀 프리셋 추가됨');
+}
+
+function deletePreset(id) {
+  db.presets = db.presets.filter(p => p.preset_id !== id);
+  saveDb();
+  renderAll();
+}
+
+function addPrinter() {
+  const name = document.getElementById('newPrinterName').value.trim();
+  if (!name) return showToast('프린터 이름을 입력하세요.');
+  db.printers.push({ printer_id: 'prt_' + Date.now(), name, model: '' });
+  document.getElementById('newPrinterName').value = '';
+  saveDb();
+  renderAll();
+  showToast('프린터 추가됨');
+}
+
+function deletePrinter(id) {
+  if (db.spools.some(s => s.status === 'MOUNTED' && s.current_printer_id === id)) {
+    return showToast('장착된 필라멘트가 있어 삭제할 수 없습니다.');
+  }
+  db.printers = db.printers.filter(p => p.printer_id !== id);
+  saveDb();
+  renderAll();
+}
+
+function saveCodeScheme() {
+  db.codeScheme = document.getElementById('codeSchemeSelect').value;
+  saveDb();
+  showToast('코드 체계가 변경되었습니다.');
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `filament_db_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJsonBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.spools || !parsed.printers) throw new Error('Invalid');
+      db = parsed;
+      saveDb();
+      renderAll();
+      showToast('DB 백업 복원 완료!');
+    } catch {
+      showToast('유효하지 않은 백업 JSON 파일입니다.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportLogsCsv() {
+  const header = 'log_id,spool_id,event_type,printer,gross_g,net_g,delta_used_g,prev_stored_at,prev_stored_net_g,storage_location,memo,created_at\n';
+  const rows = db.logs.map(l => [
+    l.log_id, l.spool_id, l.event_type, getPrinterName(l.printer_id),
+    l.gross_weight_g ?? '', l.net_weight_g ?? '', l.delta_used_g ?? '',
+    l.prev_stored_at ?? '', l.prev_stored_net_g ?? '',
+    `"${(l.storage_location || '').replace(/"/g, '""')}"`,
+    `"${(l.memo || '').replace(/"/g, '""')}"`,
+    l.created_at
+  ].join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `filament_history_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function resetDemoData() {
+  if (!confirm('현재 데이터를 샘플 초기 데이터로 되돌릴까요?')) return;
+  db = createInitialDb();
+  saveDb();
+  renderAll();
+  showToast('샘플 데이터로 초기화되었습니다.');
+}
+
+loadDb();
+renderAll();
+</script>
+</body>
+</html>
