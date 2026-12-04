@@ -2,8 +2,8 @@
 > **Header Metadata**  
 > - **Created At**: 2026-12-04 19:10:00  
 > - **Author Agent**: Gemini 4 Hydrogen  
-> - **Document Version**: v3.0  
-> - **Updated At**: 2026-12-04 19:28:00  
+> - **Document Version**: v4.0  
+> - **Updated At**: 2026-12-04 19:43:00  
 -->
 <!DOCTYPE html>
 <html lang="ko">
@@ -523,6 +523,20 @@
       <span class="section-title">📜 전체 이동 · 교체 타임라인</span>
       <button class="btn btn-sm" onclick="exportLogsCsv()">CSV 저장</button>
     </div>
+    <div class="card" style="padding:10px; margin-bottom:10px;">
+      <div class="form-row-2" style="margin-bottom:6px;">
+        <select id="logFilterSpool" class="form-control" style="padding:7px 8px; font-size:12px;" onchange="renderLogsTab()"></select>
+        <select id="logFilterBrand" class="form-control" style="padding:7px 8px; font-size:12px;" onchange="renderLogsTab()"></select>
+      </div>
+      <div class="form-row-2">
+        <select id="logFilterColor" class="form-control" style="padding:7px 8px; font-size:12px;" onchange="renderLogsTab()"></select>
+        <select id="logFilterPrinter" class="form-control" style="padding:7px 8px; font-size:12px;" onchange="renderLogsTab()"></select>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+        <span id="logFilterCount" class="brand-sub"></span>
+        <button class="btn btn-sm" style="padding:4px 8px; font-size:11px;" onclick="resetLogFilters()">필터 초기화</button>
+      </div>
+    </div>
     <div id="logList"></div>
   </main>
 
@@ -826,8 +840,19 @@
   </div>
 </div>
 
+<!-- Modal 8: Printer Hardware Detail & Maintenance History -->
+<div id="modal-printer-detail" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <div class="modal-title" id="printerDetailTitle">🖨️ 프린터 상세 관제</div>
+      <button class="modal-close" onclick="closeModal('modal-printer-detail')">✕</button>
+    </div>
+    <div id="printerDetailBody"></div>
+  </div>
+</div>
+
 <script>
-const STORAGE_KEY = 'pnk_filament_manager_db_v3';
+const STORAGE_KEY = 'pnk_filament_manager_db_v4';
 let db = null;
 let storageFilter = 'STORED';
 let activeWeighSpoolId = null;
@@ -921,27 +946,51 @@ function createInitialDb() {
         name: 'Single Plus',
         model: '3DP-310F',
         serial: 'CB-SP-23041',
-        location: '본관 2층 시제품제작실 (베이 1)',
+        buildVolume: '240 x 190 x 200 mm',
+        purchaseDate: '2023-04-12',
+        location: '본관 2층 시제품제작실 (서측 베이 1)',
+        connectionType: '로컬 Wi-Fi & USB (.hfb)',
         slots: ['MAIN'],
-        statusText: '정상'
+        statusText: '정상',
+        availabilityPercent: 98.7,
+        mtbfDays: 182,
+        totalIncidents: 4,
+        lastIncidentDate: '2026-08-18',
+        lastIncidentSymptom: 'ABS 필라멘트 노즐 내부 탄화 막힘 (클리닝 & 테플론 튜브 교체 완료)'
       },
       {
         printer_id: 'style-neo',
         name: 'Style NEO',
         model: 'NEO-A31C',
         serial: 'SN-2401-089A',
-        location: '본관 2층 시제품제작실 (베이 2)',
+        buildVolume: '310 x 310 x 310 mm (대형 베드)',
+        purchaseDate: '2024-01-20',
+        location: '본관 2층 시제품제작실 (서측 베이 2)',
+        connectionType: '로컬 Wi-Fi & USB (.hvs)',
         slots: ['MAIN'],
-        statusText: '정상'
+        statusText: '정상',
+        availabilityPercent: 98.9,
+        mtbfDays: 210,
+        totalIncidents: 4,
+        lastIncidentDate: '2026-09-04',
+        lastIncidentSymptom: '310mm 대형 베드 0.12mm Z-오프셋 편차 (9점 레벨링 보정 완료)'
       },
       {
         printer_id: 'dual-plus',
         name: 'Dual Plus',
         model: 'Dual Plus-S30i',
         serial: 'LF-0003',
-        location: '본관 1층 가공/I&D 출력실',
+        buildVolume: '300 x 300 x 300 mm (듀얼 노즐)',
+        purchaseDate: '2025-06-15',
+        location: '본관 1층 가공/I&D 출력실 (클린 부스)',
+        connectionType: 'USB 전용 (.cfb, 망분리)',
         slots: ['MAIN', 'SUPPORT'],
-        statusText: '주의 (듀얼 노즐)'
+        statusText: '주의',
+        availabilityPercent: 87.2,
+        mtbfDays: 78,
+        totalIncidents: 6,
+        lastIncidentDate: '2026-10-15',
+        lastIncidentSymptom: '에어 옵티마이저 T2 Fan 오류 & 수냉쿨러 센서 일시 경고 (큐비콘 본사 방문 점검)'
       }
     ],
     spools: [
@@ -1218,15 +1267,11 @@ function renderMountedSlotHtml(p, slotName, spool) {
       <div class="prog-wrap">
         <div class="prog-top">
           <span>잔여 <strong>${Math.round(spool.current_net_g)}g</strong> (${pct}%)</span>
-          <span style="color:var(--muted);">누적사용 ${Math.round(spool.total_used_g)}g</span>
+          <span style="color:var(--muted);">누적사용 ${Math.round(spool.total_used_g)}g · 터치해 상세/교체 ›</span>
         </div>
         <div class="prog-bar">
           <div class="prog-fill" style="width:${pct}%; background:${progressColor(pct)};"></div>
         </div>
-      </div>
-      <div class="btn-row" onclick="event.stopPropagation()">
-        <button class="btn btn-amber" onclick="openWeighModal('${spool.spool_id}')">⚖️ 교체·계측</button>
-        <button class="btn btn-sm" onclick="openSpoolDetailModal('${spool.spool_id}')">상세 이력</button>
       </div>
     </div>
   `;
@@ -1247,12 +1292,15 @@ function renderPrintersTab() {
 
     return `
       <div class="card">
-        <div class="printer-hdr">
+        <div class="printer-hdr" style="cursor:pointer;" onclick="openPrinterDetailModal('${p.printer_id}')">
           <div>
             <div class="printer-name">🖨️ ${p.name} <span class="spool-code">${p.model || ''}</span></div>
-            <div class="printer-meta">${p.location || ''} ${p.serial ? `· S/N ${p.serial}` : ''}</div>
+            <div class="printer-meta">${p.location || ''} ${p.availabilityPercent ? `· 가동률 ${p.availabilityPercent}%` : ''}</div>
           </div>
-          <span class="badge ${p.statusText && p.statusText.includes('주의') ? 'badge-amber' : 'badge-green'}">${p.statusText || '정상'}</span>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span class="badge ${p.statusText && p.statusText.includes('주의') ? 'badge-amber' : 'badge-green'}">${p.statusText || '정상'}</span>
+            <span class="badge badge-gray">장비정보 ›</span>
+          </div>
         </div>
         ${slotsHtml}
       </div>
@@ -1308,26 +1356,83 @@ function renderStorageTab() {
         <div class="prog-wrap">
           <div class="prog-top">
             <span>실제 잔여 <strong>${Math.round(s.current_net_g)}g</strong> (${pct}%)</span>
-            <span style="color:var(--muted);">누적사용 ${Math.round(s.total_used_g)}g</span>
+            <span style="color:var(--muted);">누적사용 ${Math.round(s.total_used_g)}g · 터치해 상세/QR ›</span>
           </div>
           <div class="prog-bar">
             <div class="prog-fill" style="width:${pct}%; background:${progressColor(pct)};"></div>
           </div>
         </div>
-        <div class="btn-row" onclick="event.stopPropagation()">
-          ${s.status === 'STORED' ? `<button class="btn btn-green" onclick="openReuseModal('${s.spool_id}')">♻️ 중고 재장착</button>` : ''}
-          ${s.status === 'MOUNTED' ? `<button class="btn btn-amber" onclick="openWeighModal('${s.spool_id}')">⚖️ 교체·계측</button>` : ''}
-          <button class="btn btn-sm" onclick="openSpoolDetailModal('${s.spool_id}')">상세 이력</button>
-          <button class="btn btn-sm" onclick="openQrViewModal('${s.spool_id}')">QR</button>
-        </div>
+        ${s.status === 'STORED' ? `
+          <div class="btn-row" onclick="event.stopPropagation()">
+            <button class="btn btn-green" onclick="openReuseModal('${s.spool_id}')">♻️ 중고 재장착</button>
+          </div>
+        ` : ''}
       </div>
     `;
   }).join('');
 }
 
+function populateLogFilters() {
+  const fSpool = document.getElementById('logFilterSpool');
+  const fBrand = document.getElementById('logFilterBrand');
+  const fColor = document.getElementById('logFilterColor');
+  const fPrinter = document.getElementById('logFilterPrinter');
+  if (!fSpool) return;
+
+  const curSpool = fSpool.value;
+  const curBrand = fBrand.value;
+  const curColor = fColor.value;
+  const curPrinter = fPrinter.value;
+
+  const brands = [...new Set(db.spools.map(s => s.brand).filter(Boolean))];
+  const colors = [...new Set(db.spools.map(s => s.color_name).filter(Boolean))];
+
+  fSpool.innerHTML = `<option value="">필라멘트별 (전체)</option>` +
+    db.spools.map(s => `<option value="${s.spool_id}">${s.spool_id} · ${s.material}</option>`).join('');
+  fBrand.innerHTML = `<option value="">제조사별 (전체)</option>` +
+    brands.map(b => `<option value="${b}">${b}</option>`).join('');
+  fColor.innerHTML = `<option value="">색상별 (전체)</option>` +
+    colors.map(c => `<option value="${c}">${c}</option>`).join('');
+  fPrinter.innerHTML = `<option value="">프린터별 (전체)</option>` +
+    db.printers.map(p => `<option value="${p.printer_id}">${p.name}</option>`).join('');
+
+  fSpool.value = curSpool;
+  fBrand.value = curBrand;
+  fColor.value = curColor;
+  fPrinter.value = curPrinter;
+}
+
+function resetLogFilters() {
+  document.getElementById('logFilterSpool').value = '';
+  document.getElementById('logFilterBrand').value = '';
+  document.getElementById('logFilterColor').value = '';
+  document.getElementById('logFilterPrinter').value = '';
+  renderLogsTab();
+}
+
 function renderLogsTab() {
+  populateLogFilters();
+  const fSpool = document.getElementById('logFilterSpool')?.value || '';
+  const fBrand = document.getElementById('logFilterBrand')?.value || '';
+  const fColor = document.getElementById('logFilterColor')?.value || '';
+  const fPrinter = document.getElementById('logFilterPrinter')?.value || '';
+
   const el = document.getElementById('logList');
-  const sorted = [...db.logs].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const filtered = db.logs.filter(l => {
+    const spool = db.spools.find(s => s.spool_id === l.spool_id);
+    if (fSpool && l.spool_id !== fSpool) return false;
+    if (fBrand && (!spool || spool.brand !== fBrand)) return false;
+    if (fColor && (!spool || spool.color_name !== fColor)) return false;
+    if (fPrinter && l.printer_id !== fPrinter) return false;
+    return true;
+  });
+  document.getElementById('logFilterCount').textContent = `조회된 이력 ${filtered.length}건`;
+
+  const sorted = [...filtered].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  if (!sorted.length) {
+    el.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">선택한 조건의 이력이 없습니다.</div>`;
+    return;
+  }
   const typeLabel = {
     OPENED: '✨ 신규 개봉',
     STORED: '📦 교체 보관',
@@ -1487,6 +1592,72 @@ function printElement(elementId) {
   document.querySelectorAll('.print-active').forEach(el => el.classList.remove('print-active'));
   document.getElementById(elementId).classList.add('print-active');
   window.print();
+}
+
+function openPrinterDetailModal(printerId) {
+  const p = db.printers.find(x => x.printer_id === printerId);
+  if (!p) return;
+  document.getElementById('printerDetailTitle').textContent = `🖨️ ${p.name} 장비 관제`;
+  const mounted = db.spools.filter(s => s.status === 'MOUNTED' && s.current_printer_id === printerId);
+
+  document.getElementById('printerDetailBody').innerHTML = `
+    <div class="card" style="background:var(--surface-sub); margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong>${p.name} (${p.model || '-'})</strong>
+        <span class="badge ${p.statusText && p.statusText.includes('주의') ? 'badge-amber' : 'badge-green'}">${p.statusText || '정상'}</span>
+      </div>
+      <div class="spool-facts" style="margin-top:0;">
+        <span>S/N <strong>${p.serial || '-'}</strong></span>
+        <span>도입일 <strong>${p.purchaseDate || '-'}</strong></span>
+        <span>빌드볼륨 <strong>${p.buildVolume || '-'}</strong></span>
+        <span>위치 <strong>${p.location || '-'}</strong></span>
+        <span>연결 <strong>${p.connectionType || '-'}</strong></span>
+      </div>
+    </div>
+
+    <div class="insight-grid">
+      <div class="insight-stat">
+        <div class="label">장비 가동률</div>
+        <div class="val">${p.availabilityPercent ? p.availabilityPercent + '%' : '-'}</div>
+        <div class="sub">MTBF ${p.mtbfDays || '-'}일</div>
+      </div>
+      <div class="insight-stat">
+        <div class="label">누적 장애 / 점검</div>
+        <div class="val">${p.totalIncidents ?? 0}건</div>
+        <div class="sub">최근 ${p.lastIncidentDate || '-'}</div>
+      </div>
+    </div>
+
+    ${p.lastIncidentSymptom ? `
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title" style="margin-bottom:4px;">🔧 최근 장비 이슈 (${p.lastIncidentDate || ''})</div>
+        <div style="font-size:12.5px; color:var(--text);">${p.lastIncidentSymptom}</div>
+      </div>
+    ` : ''}
+
+    <div class="card" style="margin-bottom:10px;">
+      <div class="section-title" style="margin-bottom:6px;">🧵 현재 장착 필라멘트 (${mounted.length}롤)</div>
+      ${mounted.length ? mounted.map(s => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="closeModal('modal-printer-detail'); openSpoolDetailModal('${s.spool_id}')">
+          <span><strong>${s.brand} ${s.material}</strong> (${s.color_name}) · <span class="spool-code">${s.spool_id}</span></span>
+          <span class="badge badge-blue">${Math.round(s.current_net_g)}g</span>
+        </div>
+      `).join('') : '<div class="brand-sub">장착된 필라멘트가 없습니다.</div>'}
+    </div>
+
+    <div class="card" style="margin-bottom:10px;">
+      <div class="section-title" style="margin-bottom:6px;">📞 유지보수 · 비상 연락처</div>
+      <div style="font-size:12px; display:flex; flex-direction:column; gap:5px;">
+        <div><strong>(주) 큐비콘 본사</strong> · 김일구 프로매니저 <a href="tel:010-6295-8719">010-6295-8719</a></div>
+        <div><strong>(주) 큐비콘 CS</strong> · 김준혁 프로 <a href="tel:031-776-8800">031-776-8800</a></div>
+        <div><strong>더함 협동조합</strong> · 이노성 팀장 <a href="tel:010-9756-8835">010-9756-8835</a></div>
+        <div><strong>PNK 연구소</strong> · 정재진 사원 <a href="tel:010-6375-6865">010-6375-6865</a></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;" onclick="closeModal('modal-printer-detail'); document.getElementById('logFilterPrinter').value='${p.printer_id}'; switchTab('logs', document.querySelectorAll('.nav-btn')[2]);">📜 이 프린터의 필라멘트 이력 보기</button>
+  `;
+  openModal('modal-printer-detail');
 }
 
 /* Spool Detail & Full Timeline Modal */
